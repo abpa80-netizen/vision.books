@@ -195,13 +195,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Firestore listeners are the sole source of persisted application data.
   const refreshData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      await refreshLeads();
-    } finally {
-      setIsLoading(false);
-    }
-  }, [refreshLeads]);
+    // Firestore onSnapshot subscriptions refresh data automatically.
+    return Promise.resolve();
+  }, []);
 
   // FIRESTORE REAL-TIME SYNCHRONIZATION & PERSISTENCE
   useEffect(() => {
