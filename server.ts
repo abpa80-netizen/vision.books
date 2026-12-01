@@ -1574,74 +1574,57 @@ app.put('/api/leads/:id', (req, res) => {
 // POST /api/leads/generate-sequence (IA - Génération de séquence marketing J1, J2, J3)
 app.post('/api/leads/generate-sequence', async (req, res) => {
   try {
-    const { lead_id, first_name, whatsapp, lead_magnet_id, lead_magnet_title, step } = req.body;
+    const {
+      first_name, lead_magnet_title, lead_magnet_context,
+      products_context, whatsapp_number, step,
+    } = req.body;
     const cleanName = String(first_name || 'Cher lecteur').trim();
     let cleanLmTitle = String(lead_magnet_title || '').trim();
 
-    // 1. Fetch Lead Magnet details from DB if available
-    let lm: any = null;
-    if (lead_magnet_id) {
-      lm = db.prepare('SELECT * FROM lead_magnets WHERE id = ?').get(lead_magnet_id) as any;
-    }
-    if (!lm && cleanLmTitle) {
-      lm = db.prepare('SELECT * FROM lead_magnets WHERE title = ?').get(cleanLmTitle) as any;
-    }
-    if (lm) {
-      cleanLmTitle = lm.title;
-    } else if (!cleanLmTitle) {
-      cleanLmTitle = 'notre guide stratégique offert';
-    }
+    // Firestore is the source of truth: the admin client sends the current
+    // Lead Magnet and active catalogue snapshots with this generation request.
+    const lm: any = lead_magnet_context || null;
+    const cleanLmTitle = String(lm?.title || lead_magnet_title || 'notre guide stratégique offert').trim();
+    const lmBenefits = lm?.benefits;
+    const lmBenefitsStr = Array.isArray(lmBenefits)
+      ? lmBenefits.join(', ')
+      : String(lmBenefits || '');
 
-    let lmBenefitsStr = '';
-    if (lm && lm.benefits) {
-      try {
-        const parsed = typeof lm.benefits === 'string' ? JSON.parse(lm.benefits) : lm.benefits;
-        if (Array.isArray(parsed)) lmBenefitsStr = parsed.join(', ');
-      } catch (_) {
-        lmBenefitsStr = String(lm.benefits);
-      }
+    const activeProducts: any[] = Array.isArray(products_context)
+      ? products_context.filter((product: any) =>
+          product && product.is_active !== false && product.title && product.slug
+        )
+      : [];
+
+    const normalizedStep = ['J1', 'J2', 'J3', 'all'].includes(step) ? step : 'all';
+    if ((normalizedStep === 'J3' || normalizedStep === 'all') && activeProducts.length === 0) {
+      return res.status(409).json({
+        error: 'Aucun livre actif n’est disponible dans le catalogue Firestore pour générer J3. Ajoutez ou activez un livre avant de recommencer.',
+      });
     }
 
-    // 2. Fetch active public products and find the most relevant match for J3
-    const activeProducts = db.prepare(`
-      SELECT id, title, author, slug, category, normal_price, sale_price, short_description, key_points, bonus
-      FROM products
-      WHERE is_active = 1
-      ORDER BY is_best_seller DESC, id ASC
-    `).all() as any[];
-
-    let matchedProduct = activeProducts[0] || {
-      title: "L'Empire du Business Moderne",
-      author: "Marc de Saint-Clair",
-      slug: "l-empire-du-business-moderne",
-      normal_price: 49.90,
-      sale_price: 29.90,
-      short_description: "La référence pour bâtir une entreprise rentable et durable."
-    };
-
+    let matchedProduct: any = activeProducts[0] || null;
     if (lm && activeProducts.length > 0) {
-      const lmHaystack = `${lm.title} ${lm.description || ''} ${lmBenefitsStr}`.toLowerCase();
-      for (const prod of activeProducts) {
-        const prodHaystack = `${prod.title} ${prod.category} ${prod.short_description || ''}`.toLowerCase();
-        if (
-          (lmHaystack.includes('financ') || lmHaystack.includes('libert')) && (prodHaystack.includes('financ') || prodHaystack.includes('libert')) ||
-          (lmHaystack.includes('mindset') || lmHaystack.includes('mental')) && (prodHaystack.includes('mindset') || prodHaystack.includes('pouvoir')) ||
-          (lmHaystack.includes('négoci') || lmHaystack.includes('vente') || lmHaystack.includes('convaincre')) && (prodHaystack.includes('marketing') || prodHaystack.includes('business')) ||
-          (lmHaystack.includes('trading') || lmHaystack.includes('marché') || lmHaystack.includes('bourse')) && (prodHaystack.includes('trading') || prodHaystack.includes('marché'))
-        ) {
-          matchedProduct = prod;
-          break;
-        }
-      }
+      const lmHaystack = `${lm.title || ''} ${lm.description || ''} ${lm.topic || ''} ${lmBenefitsStr}`.toLowerCase();
+      const match = activeProducts.find((prod: any) => {
+        const prodHaystack = `${prod.title} ${prod.category || ''} ${prod.short_description || ''}`.toLowerCase();
+        return (
+          ((lmHaystack.includes('financ') || lmHaystack.includes('libert')) && (prodHaystack.includes('financ') || prodHaystack.includes('libert'))) ||
+          ((lmHaystack.includes('mindset') || lmHaystack.includes('mental')) && (prodHaystack.includes('mindset') || prodHaystack.includes('pouvoir'))) ||
+          ((lmHaystack.includes('négoci') || lmHaystack.includes('vente') || lmHaystack.includes('convaincre')) && (prodHaystack.includes('marketing') || prodHaystack.includes('business'))) ||
+          ((lmHaystack.includes('trading') || lmHaystack.includes('marché') || lmHaystack.includes('bourse')) && (prodHaystack.includes('trading') || prodHaystack.includes('marché')))
+        );
+      });
+      if (match) matchedProduct = match;
     }
 
-    const priceText = matchedProduct.sale_price
-      ? `${matchedProduct.sale_price} € (au lieu de ${matchedProduct.normal_price} €)`
-      : `${matchedProduct.normal_price} €`;
+    const priceText = matchedProduct
+      ? (matchedProduct.sale_price !== null && matchedProduct.sale_price !== undefined
+          ? `${matchedProduct.sale_price} € (au lieu de ${matchedProduct.normal_price} €)`
+          : `${matchedProduct.normal_price} €`)
+      : 'tarif à confirmer';
 
-    // 3. Settings: WhatsApp number
-    const settingsRow = db.prepare("SELECT value FROM settings WHERE key = 'whatsapp_number'").get() as any;
-    const whatsappNumber = settingsRow?.value || '+33 6 12 34 56 78';
+    const whatsappNumber = String(whatsapp_number || '').trim() || 'non renseigné';
 
     // 4. Construct AI Prompt
     const systemPrompt = `Tu es l'expert en relation client et conseiller éditorial de VISION BOOKS (maison d'édition de livres audio d'exception pour entrepreneurs, investisseurs et visionnaires).
@@ -1657,7 +1640,7 @@ ${lmBenefitsStr ? `- Bénéfices clés du guide : "${lmBenefitsStr}"` : ''}` : '
   * Auteur : "${matchedProduct.author}"
   * Prix : ${priceText}
   * Description : "${matchedProduct.short_description || ''}"
-  * Fiche produit : "/produit/${matchedProduct.slug}"
+  * Fiche produit : "${matchedProduct?.product_url || (matchedProduct ? `/produits/${matchedProduct.slug}` : 'aucune fiche disponible')}"
 - Numéro WhatsApp officiel VISION BOOKS : "${whatsappNumber}"
 
 CONSIGNES PARTICULIÈRES :
@@ -1685,8 +1668,9 @@ CONSIGNES PARTICULIÈRES :
     } else if (step === 'J3') {
       userInstruction = `Rédige UNIQUEMENT le message J3 — TRANSITION VERS L'OFFRE :
 - Apporte une dernière clé de valeur.
-- Fais le lien avec notre livre audio « ${matchedProduct.title} » de ${matchedProduct.author}.
+- Fais le lien avec notre livre audio « ${matchedProduct?.title || ''} » de ${matchedProduct?.author || ''}.
 - Utilise son vrai titre, auteur et tarif (${priceText}).
+- Ajoute son URL réelle de fiche produit : ${matchedProduct?.product_url || `/produits/${matchedProduct?.slug || ''}`}.
 - Explique pourquoi ce livre audio permet d'aller plus loin que le guide offert.
 - Propose une invitation chaleureuse et sans pression à découvrir un extrait ou commander sur WhatsApp en répondant à ce message.
 - Réponds en JSON : { "j3": "..." }`;
@@ -1694,7 +1678,7 @@ CONSIGNES PARTICULIÈRES :
       userInstruction = `Rédige les 3 messages de la séquence dans un objet JSON strict avec les clés "j1", "j2", "j3" :
 1. "j1" (Valeur et éducation) : Rappel bienveillant du guide « ${cleanLmTitle} », valeur concrète et question d'ouverture (zéro vente).
 2. "j2" (Histoire et prise de conscience) : Amorce variée, courte histoire ou mise en situation concrète crédible, question de réflexion (zéro vente).
-3. "j3" (Transition vers l'offre) : Valeur finale, recommandation exclusive du livre « ${matchedProduct.title} » par ${matchedProduct.author} à ${priceText}, invitation naturelle et bienveillante à échanger ou commander sur WhatsApp.`;
+3. "j3" (Transition vers l'offre) : Valeur finale, recommandation du livre réel « ${matchedProduct?.title || ''} » par ${matchedProduct?.author || ''} à ${priceText}, avec sa fiche ${matchedProduct?.product_url || ''}, invitation naturelle à échanger ou commander.`;
     }
 
     const fullPrompt = `${systemPrompt}\n\n${userInstruction}`;
@@ -1747,13 +1731,15 @@ C'est exactement ce que nous cherchons à débloquer avec « ${cleanLmTitle} ».
 
 Quel est votre plus grand levier de progression en ce moment ? ✨`;
 
-    const fallbackJ3 = `${cleanName}, j'espère que votre semaine se déroule au mieux !
+    const fallbackJ3 = matchedProduct
+      ? `${cleanName}, pour approfondir le sujet de votre guide, je vous recommande « ${matchedProduct.title} » de ${matchedProduct.author}.
 
-Pour aller plus loin que les principes condensés dans votre guide, nous avons produit une masterclass audio intégrale : « ${matchedProduct.title} » par ${matchedProduct.author}.
+Ce livre audio peut vous aider à explorer davantage cette thématique. Il est proposé à ${priceText}.
 
-Cet enregistrement studio haute fidélité (320 kbps) vous guide pas à pas avec les modèles mentaux et les plans d'action immédiatement applicables. Il est actuellement proposé au tarif privilégié de ${priceText}, avec accès illimité à vie et sans abonnement.
+Découvrez sa fiche : ${matchedProduct.product_url || `/produits/${matchedProduct.slug}`}
 
-Si vous souhaitez en écouter un extrait offert ou le commander en 1 clic, répondez simplement à ce message WhatsApp ! 🎧📚`;
+Souhaitez-vous en savoir plus ? 🎧📚`
+      : '';
 
     const finalJ1 = resultJson?.j1 || fallbackJ1;
     const finalJ2 = resultJson?.j2 || fallbackJ2;
@@ -1761,26 +1747,8 @@ Si vous souhaitez en écouter un extrait offert ou le commander en 1 clic, répo
 
     const generatedAt = new Date().toISOString();
 
-    // If lead_id provided, update SQLite directly
-    if (lead_id) {
-      try {
-        if (step === 'J1') {
-          db.prepare('UPDATE leads SET followup_j1 = ?, followup_updated_at = ? WHERE id = ?').run(finalJ1, generatedAt, lead_id);
-        } else if (step === 'J2') {
-          db.prepare('UPDATE leads SET followup_j2 = ?, followup_updated_at = ? WHERE id = ?').run(finalJ2, generatedAt, lead_id);
-        } else if (step === 'J3') {
-          db.prepare('UPDATE leads SET followup_j3 = ?, followup_updated_at = ? WHERE id = ?').run(finalJ3, generatedAt, lead_id);
-        } else {
-          db.prepare(`
-            UPDATE leads
-            SET followup_j1 = ?, followup_j2 = ?, followup_j3 = ?, followup_generated_at = ?, followup_updated_at = ?
-            WHERE id = ?
-          `).run(finalJ1, finalJ2, finalJ3, generatedAt, generatedAt, lead_id);
-        }
-      } catch (dbErr) {
-        console.warn('Could not auto-save generated sequence to SQLite lead:', dbErr);
-      }
-    }
+    // The caller persists the generated text to Firestore after this response.
+    const generatedAt = new Date().toISOString();
 
     res.json({
       success: true,
