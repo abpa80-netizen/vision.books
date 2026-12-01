@@ -487,6 +487,16 @@ export async function saveVipPackToFirestore(vipPack: VipPack): Promise<void> {
 }
 
 // ----------------------------------------------------
+export async function deleteVipPackFromFirestore(): Promise<void> {
+  const docRef = doc(db, COLLECTIONS.VIP_PACKS, 'default');
+  try {
+    await deleteDoc(docRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `${COLLECTIONS.VIP_PACKS}/default`);
+  }
+}
+
+// ----------------------------------------------------
 // 9. ANALYTICS EVENT
 // ----------------------------------------------------
 export async function trackAnalyticsEventInFirestore(event: {
