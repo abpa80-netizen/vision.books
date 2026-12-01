@@ -80,7 +80,9 @@ export default async function handler(req: any, res: any) {
     }
 
     const fallback = fallbackMessages(name, magnetTitle, recommended);
-    const productUrl = recommended?.product_url || (recommended ? `/produits/${recommended.slug}` : '');
+    const productUrl = recommended
+      ? new URL(`/produits/${encodeURIComponent(recommended.slug)}`, 'https://vision-books.vercel.app').toString()
+      : '';
     const price = recommended ? priceFor(recommended) : '';
     const whatsappNumber = text(body.whatsapp_number, 'non renseigné');
     let generated: { j1?: string; j2?: string; j3?: string } = {};
