@@ -609,13 +609,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw e;
     }
 
-    // 3. Suppression dans SQLite
-    try {
-      await api.deleteLead(id);
-    } catch (e) {
-      console.warn('Could not delete lead from SQLite:', e);
-    }
-
     showToast('Prospect supprimé de la base de données.', 'info');
   };
 
