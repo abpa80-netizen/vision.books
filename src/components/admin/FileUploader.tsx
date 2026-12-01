@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Upload, FileText, Check, X, RefreshCw, Download, AlertCircle, Link as LinkIcon } from 'lucide-react';
-import { api } from '../../services/api';
+import { uploadAdminFile } from '../../services/firebaseStorage';
 
 interface FileUploaderProps {
   value: string;
@@ -43,12 +43,11 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     setIsUploading(true);
 
     try {
-      const result = await api.uploadFile(file);
-      onChange(result.url);
+      const url = await uploadAdminFile(file, 'documents');
+      onChange(url);
     } catch (err: any) {
       console.error('File upload error:', err);
-      // Fallback
-      onChange(`/downloads/${file.name}`);
+      setErrorMessage(err?.message || 'Échec du téléversement. Vérifiez votre connexion et vos droits administrateur.');
     } finally {
       setIsUploading(false);
     }
