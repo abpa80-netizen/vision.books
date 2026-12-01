@@ -690,92 +690,61 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Prospect supprimé de la base de données.', 'info');
   };
 
-  const toggleLeadMagnetStatus = async (id: string) => {
-    try {
-      const updated = await api.toggleLeadMagnet(id);
-      setLeadMagnets((prev) => prev.map((lm) => (lm.id === id ? updated : lm)));
-      showToast('Statut du Lead Magnet modifié.');
-    } catch {
-      setLeadMagnets((prev) =>
-        prev.map((lm) =>
-          lm.id === id
-            ? { ...lm, active: !lm.active, status: lm.active ? 'brouillon' : 'actif' }
-            : lm
-        )
-      );
-      showToast('Statut du Lead Magnet modifié.');
-    }
+  const toggleLeadMagnetStatus = async (id: string): Promise<void> => {
+    const current = leadMagnets.find((item) => item.id === id);
+    if (!current) throw new Error('Ressource introuvable.');
+    const updated = { ...current, active: !current.active, status: current.active ? 'brouillon' : 'actif' };
+    await saveLeadMagnetToFirestore(updated);
+    setLeadMagnets((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast('Statut de la ressource mis à jour dans Firestore.');
   };
 
   const addLeadMagnet = async (lmData: any): Promise<LeadMagnet> => {
-    try {
-      const created = await api.createLeadMagnet(lmData);
-      setLeadMagnets((prev) => [created, ...prev]);
-      showToast(`Lead Magnet "${created.title}" créé avec succès.`);
-      return created;
-    } catch (err) {
-      const fallback: LeadMagnet = {
-        id: `lm-${Date.now()}`,
-        title: lmData.title || '',
-        slug: lmData.slug || `lm-${Date.now()}`,
-        image: lmData.image || '/src/assets/images/cover_financial_liberty_1790615544438.jpg',
-        description: lmData.description || '',
-        benefits: lmData.benefits || [],
-        file_url: lmData.file_url || '/downloads/ressource.pdf',
-        active: lmData.active !== false,
-        created_at: new Date().toISOString(),
-        downloads_count: 0,
-        downloadsCount: 0,
-        status: 'actif',
-      };
-      setLeadMagnets((prev) => [fallback, ...prev]);
-      showToast(`Lead Magnet "${fallback.title}" créé.`);
-      return fallback;
-    }
+    const slug = (lmData.slug || lmData.title || `ressource-${Date.now()}`).toLowerCase()
+      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+    const created: LeadMagnet = {
+      id: `lm-${Date.now()}`,
+      title: lmData.title || '',
+      slug: slug || `lm-${Date.now()}`,
+      image: lmData.image || '',
+      description: lmData.description || '',
+      benefits: lmData.benefits || [],
+      file_url: lmData.file_url || '',
+      active: lmData.active !== false,
+      created_at: new Date().toISOString(),
+      downloads_count: 0,
+      downloadsCount: 0,
+      status: lmData.active === false ? 'brouillon' : 'actif',
+    };
+    await saveLeadMagnetToFirestore(created);
+    setLeadMagnets((prev) => [created, ...prev]);
+    showToast(`Ressource "${created.title}" enregistrée dans Firestore.`);
+    return created;
   };
 
   const updateLeadMagnet = async (id: string, updates: Partial<LeadMagnet>): Promise<LeadMagnet> => {
-    try {
-      const updated = await api.updateLeadMagnet(id, updates);
-      setLeadMagnets((prev) => prev.map((lm) => (lm.id === id ? updated : lm)));
-      showToast(`Lead Magnet mis à jour avec succès.`);
-      return updated;
-    } catch (err) {
-      setLeadMagnets((prev) =>
-        prev.map((lm) => (lm.id === id ? { ...lm, ...updates } : lm))
-      );
-      const updated = leadMagnets.find((lm) => lm.id === id) as LeadMagnet;
-      showToast(`Lead Magnet mis à jour.`);
-      return updated || (updates as LeadMagnet);
-    }
+    const current = leadMagnets.find((item) => item.id === id);
+    if (!current) throw new Error('Ressource introuvable.');
+    const updated = { ...current, ...updates };
+    await saveLeadMagnetToFirestore(updated);
+    setLeadMagnets((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast('Ressource mise à jour dans Firestore.');
+    return updated;
   };
 
-  const deleteLeadMagnet = async (id: string) => {
-    try {
-      await api.deleteLeadMagnet(id);
-      setLeadMagnets((prev) => prev.filter((lm) => lm.id !== id));
-      showToast('Lead Magnet supprimé avec succès.');
-    } catch {
-      setLeadMagnets((prev) => prev.filter((lm) => lm.id !== id));
-      showToast('Lead Magnet supprimé.');
-    }
+  const deleteLeadMagnet = async (id: string): Promise<void> => {
+    await deleteLeadMagnetFromFirestore(id);
+    setLeadMagnets((prev) => prev.filter((item) => item.id !== id));
+    showToast('Ressource supprimée de Firestore.');
   };
 
-  // Settings update
   const updateSettings = async (newSettings: Record<string, string>): Promise<Record<string, string>> => {
-    try {
-      const updated = await api.updateSettings(newSettings);
-      setSettings((prev) => ({ ...prev, ...updated }));
-      return updated;
-    } catch (err: any) {
-      console.error('Error updating settings:', err);
-      // Fallback update locally
-      setSettings((prev) => ({ ...prev, ...newSettings }));
-      throw err;
-    }
+    await Promise.all(Object.entries(newSettings).map(([key, value]) => saveSettingToFirestore(key, value)));
+    setSettings((prev) => ({ ...prev, ...newSettings }));
+    showToast('Paramètres enregistrés dans Firestore.');
+    return newSettings;
   };
 
-  // Pack VIP methods
   const updateVipPack = async (data: Partial<VipPack>): Promise<VipPack> => {
     try {
       const updated = await api.updateVipPack(data);
