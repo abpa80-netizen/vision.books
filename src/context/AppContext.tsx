@@ -174,17 +174,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const { isAdmin } = useAuth();
 
   // State initialized with robust initial data (no localStorage dependency)
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [testimonials, setTestimonials] = useState<Testimonial[]>(INITIAL_TESTIMONIALS);
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(INITIAL_BLOG_POSTS);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [isLoadingLeads, setIsLoadingLeads] = useState<boolean>(true);
   const [leadsError, setLeadsError] = useState<string | null>(null);
-  const [leadMagnets, setLeadMagnets] = useState<LeadMagnet[]>(INITIAL_LEAD_MAGNETS);
+  const [leadMagnets, setLeadMagnets] = useState<LeadMagnet[]>([]);
   const [activePreviewProduct, setActivePreviewProduct] = useState<Product | null>(null);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
-  const [vipPack, setVipPack] = useState<VipPack | null>(INITIAL_VIP_PACK);
+  const [vipPack, setVipPack] = useState<VipPack | null>(null);
   const [settings, setSettings] = useState<Record<string, string>>({
     whatsapp_number: '',
     platform_name: 'VISION BOOKS',
@@ -241,38 +241,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // FIRESTORE REAL-TIME SYNCHRONIZATION & PERSISTENCE
   useEffect(() => {
-    // 1. Ensure Firestore is seeded with default documents if empty
-    seedFirestoreIfEmpty().catch((err) => console.warn('Firestore seed check:', err));
+    // Firestore starts empty by design. Never auto-insert demo catalogue data.
 
     // 2. Real-time Firestore Listeners
     const unsubProds = subscribeProducts((items) => {
-      if (items.length > 0) setProducts(items);
+      setProducts(items);
     }, isAdmin);
 
     const unsubCats = subscribeCategories((items) => {
-      if (items.length > 0) setCategories(items);
+      setCategories(items);
     }, isAdmin);
 
     const unsubLms = subscribeLeadMagnets((items) => {
-      if (items.length > 0) setLeadMagnets(items);
+      setLeadMagnets(items);
     }, isAdmin);
 
     const unsubTestis = subscribeTestimonials((items) => {
-      if (items.length > 0) setTestimonials(items);
+      setTestimonials(items);
     }, isAdmin);
 
     const unsubBlog = subscribeBlogPosts((items) => {
-      if (items.length > 0) setBlogPosts(items);
+      setBlogPosts(items);
     }, isAdmin);
 
     const unsubSettings = subscribeSettings((map) => {
-      if (Object.keys(map).length > 0) {
-        setSettings((prev) => ({ ...prev, ...map }));
-      }
+      setSettings((prev) => ({ ...prev, ...map }));
     });
 
     const unsubVip = subscribeVipPack((vip) => {
-      if (vip) setVipPack(vip);
+      setVipPack(vip || null);
     });
 
     let unsubLeads = () => {};
@@ -285,20 +282,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsLoadingLeads(false);
           setLeadsError(null);
 
-          // If Firestore collection has 0 leads, seed existing SQLite leads once so previous work is not lost
-          if (items.length === 0) {
-            try {
-              const existingDbLeads = await api.getLeads().catch(() => []);
-              if (Array.isArray(existingDbLeads) && existingDbLeads.length > 0) {
-                console.log(`[Firestore] Initial sync of ${existingDbLeads.length} existing leads to Firestore...`);
-                for (const el of existingDbLeads) {
-                  await createLeadInFirestore(el).catch(() => {});
-                }
-              }
-            } catch (syncErr) {
-              console.warn('Sync SQLite leads notice:', syncErr);
-            }
-          }
+          // Empty Firestore leads collection is a valid empty state.
         },
         (err) => {
           console.error('[Firestore] subscribeLeads error:', err);
@@ -310,8 +294,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setIsLoadingLeads(false);
     }
 
-    // 3. Initial pull from API
-    refreshData();
+    // Firestore listeners provide the initial data and live updates.
 
     return () => {
       unsubProds();
