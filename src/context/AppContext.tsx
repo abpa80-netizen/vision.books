@@ -1,15 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Category, Product, Testimonial, BlogPost, Lead, LeadMagnet, AdminTab, VipPack } from '../types';
-import {
-  INITIAL_CATEGORIES,
-  INITIAL_PRODUCTS,
-  INITIAL_TESTIMONIALS,
-  INITIAL_BLOG_POSTS,
-  INITIAL_LEADS,
-  INITIAL_LEAD_MAGNETS,
-  INITIAL_VIP_PACK,
-} from '../data/initialData';
-import { api } from '../services/api';
 import { useAuth } from './AuthContext';
 import {
   subscribeProducts,
@@ -37,7 +27,6 @@ import {
   subscribeVipPack,
   saveVipPackToFirestore,
   deleteVipPackFromFirestore,
-  seedFirestoreIfEmpty,
 } from '../services/firestoreService';
 
 interface Toast {
