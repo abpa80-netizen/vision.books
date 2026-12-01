@@ -1636,10 +1636,10 @@ INFORMATIONS EXACTES ET VÉRIFIÉES :
 ${lm ? `- Description du guide : "${lm.description}"
 ${lmBenefitsStr ? `- Bénéfices clés du guide : "${lmBenefitsStr}"` : ''}` : ''}
 - Livre audio recommandé dans notre catalogue public (pour J3) :
-  * Titre : "${matchedProduct.title}"
-  * Auteur : "${matchedProduct.author}"
+  * Titre : "${matchedProduct?.title || 'aucun livre disponible'}"
+  * Auteur : "${matchedProduct?.author || 'non renseigné'}"
   * Prix : ${priceText}
-  * Description : "${matchedProduct.short_description || ''}"
+  * Description : "${matchedProduct?.short_description || ''}"
   * Fiche produit : "${matchedProduct?.product_url || (matchedProduct ? `/produits/${matchedProduct.slug}` : 'aucune fiche disponible')}"
 - Numéro WhatsApp officiel VISION BOOKS : "${whatsappNumber}"
 
@@ -1745,8 +1745,6 @@ Souhaitez-vous en savoir plus ? 🎧📚`
     const finalJ2 = resultJson?.j2 || fallbackJ2;
     const finalJ3 = resultJson?.j3 || fallbackJ3;
 
-    const generatedAt = new Date().toISOString();
-
     // The caller persists the generated text to Firestore after this response.
     const generatedAt = new Date().toISOString();
 
@@ -1755,12 +1753,14 @@ Souhaitez-vous en savoir plus ? 🎧📚`
       j1: finalJ1,
       j2: finalJ2,
       j3: finalJ3,
-      recommendedProduct: {
+      recommendedProduct: matchedProduct ? {
+        id: matchedProduct.id,
         title: matchedProduct.title,
         author: matchedProduct.author,
         slug: matchedProduct.slug,
+        product_url: matchedProduct.product_url || `/produits/${matchedProduct.slug}`,
         price: priceText,
-      },
+      } : null,
       generated_at: generatedAt,
     });
   } catch (error: any) {
