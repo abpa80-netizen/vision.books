@@ -56,7 +56,7 @@ export const ThankYouPage: React.FC = () => {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          navigateTo('/');
+          navigateTo('/produits');
           return 0;
         }
         return prev - 1;
@@ -151,7 +151,7 @@ export const ThankYouPage: React.FC = () => {
             </div>
 
             <p className="mt-2 text-xs text-neutral-300">
-              Vous allez être redirigé vers notre sélection de livres audio Best-Sellers dans{' '}
+              Vous allez être redirigé vers notre catalogue de livres audio dans{' '}
               <span className="font-mono text-base font-bold text-white tabular-nums">
                 {countdown}
               </span>{' '}
@@ -168,11 +168,11 @@ export const ThankYouPage: React.FC = () => {
 
             {/* Direct CTA Button */}
             <button
-              onClick={() => navigateTo('/')}
+              onClick={() => navigateTo('/produits')}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-3.5 text-sm font-bold text-neutral-950 hover:bg-amber-400 transition-all shadow-lg shadow-amber-500/20 active:scale-[0.99]"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span>Accéder immédiatement aux Best-Sellers VISION BOOKS</span>
+              <span>Découvrir le catalogue VISION BOOKS</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
