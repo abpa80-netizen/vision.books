@@ -519,69 +519,8 @@ export async function trackAnalyticsEventInFirestore(event: {
 }
 
 // ----------------------------------------------------
-// 10. SEEDING / BOOTSTRAP INITIAL DATA INTO FIRESTORE
-// ----------------------------------------------------
+// 10. SEEDING / BOOTSTRAP
+// Production catalogue starts empty. Demo content must only be added manually by an admin.
 export async function seedFirestoreIfEmpty(): Promise<void> {
-  // Only attempt seeding when signed in as admin with write permissions
-  if (!auth.currentUser) {
-    return;
-  }
-  try {
-    // Check if products exist in Firestore
-    const productsSnap = await getDocs(query(collection(db, COLLECTIONS.PRODUCTS), limit(1)));
-    if (productsSnap.empty) {
-      console.log('Seeding initial data into Firestore...');
-
-      // 1. Seed Products
-      for (const p of INITIAL_PRODUCTS) {
-        await setDoc(doc(db, COLLECTIONS.PRODUCTS, p.id), sanitizeForFirestore(p));
-      }
-
-      // 2. Seed Categories
-      for (const c of INITIAL_CATEGORIES) {
-        await setDoc(doc(db, COLLECTIONS.CATEGORIES, c.id), sanitizeForFirestore(c));
-      }
-
-      // 3. Seed Lead Magnets
-      for (const lm of INITIAL_LEAD_MAGNETS) {
-        await setDoc(doc(db, COLLECTIONS.LEAD_MAGNETS, lm.id), sanitizeForFirestore(lm));
-      }
-
-      // 4. Seed Testimonials
-      for (const t of INITIAL_TESTIMONIALS) {
-        await setDoc(doc(db, COLLECTIONS.TESTIMONIALS, t.id), sanitizeForFirestore(t));
-      }
-
-      // 5. Seed Blog Posts
-      for (const b of INITIAL_BLOG_POSTS) {
-        await setDoc(doc(db, COLLECTIONS.BLOG_POSTS, b.id), sanitizeForFirestore(b));
-      }
-
-      // 6. Seed VIP Pack
-      await setDoc(doc(db, COLLECTIONS.VIP_PACKS, 'default'), sanitizeForFirestore({
-        ...INITIAL_VIP_PACK,
-        id: 'default',
-      }));
-
-      // 7. Seed Default Settings
-      const defaultSettings = [
-        { key: 'whatsapp_number', value: '+33612345678' },
-        { key: 'whatsapp_welcome_message', value: 'Bonjour, je souhaite commander un livre audio sur VISION BOOKS.' },
-        { key: 'site_title', value: 'VISION BOOKS' },
-        { key: 'currency', value: 'EUR' },
-      ];
-      for (const s of defaultSettings) {
-        await setDoc(doc(db, COLLECTIONS.SETTINGS, s.key), {
-          id: s.key,
-          key: s.key,
-          value: s.value,
-          updated_at: new Date().toISOString(),
-        });
-      }
-
-      console.log('Firestore successfully seeded with initial VISION BOOKS collection.');
-    }
-  } catch (err) {
-    console.warn('Firestore seeding check:', err);
-  }
+  // Intentionally disabled: an empty Firestore collection is a valid production state.
 }
