@@ -332,185 +332,111 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ----------------------------------------------------
 
   const addCategory = async (categoryData: Partial<Category>): Promise<Category> => {
-    try {
-      const created = await api.createCategory(categoryData);
-      setCategories((prev) => [...prev, created]);
-      showToast(`Catégorie "${created.name}" créée avec succès dans la base de données.`);
-      return created;
-    } catch (error: any) {
-      // Local fallback
-      const slug = (categoryData.name || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)+/g, '');
-      const fallbackCat: Category = {
-        id: `cat-${Date.now()}`,
-        name: categoryData.name || '',
-        slug: slug || `cat-${Date.now()}`,
-        icon: categoryData.icon || '📚',
-        description: categoryData.description || '',
-        is_active: categoryData.is_active !== false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      setCategories((prev) => [...prev, fallbackCat]);
-      showToast(`Catégorie "${fallbackCat.name}" ajoutée.`);
-      return fallbackCat;
-    }
+    const slug = (categoryData.name || '').toLowerCase().normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+    const created: Category = {
+      id: `cat-${Date.now()}`,
+      name: categoryData.name || '',
+      slug: slug || `cat-${Date.now()}`,
+      icon: categoryData.icon || '📚',
+      description: categoryData.description || '',
+      is_active: categoryData.is_active !== false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    await saveCategoryToFirestore(created);
+    setCategories((prev) => [...prev, created]);
+    showToast(`Catégorie "${created.name}" enregistrée dans Firestore.`);
+    return created;
   };
 
   const updateCategory = async (id: string, updates: Partial<Category>): Promise<Category> => {
-    try {
-      const updated = await api.updateCategory(id, updates);
-      setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
-      showToast(`Catégorie "${updated.name}" mise à jour.`);
-      return updated;
-    } catch (error: any) {
-      setCategories((prev) =>
-        prev.map((c) =>
-          c.id === id ? { ...c, ...updates, updated_at: new Date().toISOString() } : c
-        )
-      );
-      const cat = categories.find((c) => c.id === id)!;
-      showToast(`Catégorie mise à jour.`);
-      return { ...cat, ...updates };
-    }
+    const current = categories.find((item) => item.id === id);
+    if (!current) throw new Error('Catégorie introuvable.');
+    const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
+    await saveCategoryToFirestore(updated);
+    setCategories((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast('Catégorie mise à jour dans Firestore.');
+    return updated;
   };
 
   const toggleCategoryStatus = async (id: string): Promise<void> => {
-    try {
-      const updated = await api.toggleCategory(id);
-      setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
-      showToast(
-        `Catégorie "${updated.name}" ${updated.is_active ? 'activée' : 'désactivée'}.`
-      );
-    } catch (error: any) {
-      setCategories((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, is_active: !c.is_active } : c))
-      );
-      showToast(`Statut de la catégorie modifié.`);
-    }
+    const current = categories.find((item) => item.id === id);
+    if (!current) throw new Error('Catégorie introuvable.');
+    const updated = { ...current, is_active: !current.is_active, updated_at: new Date().toISOString() };
+    await saveCategoryToFirestore(updated);
+    setCategories((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast(`Catégorie ${updated.is_active ? 'activée' : 'désactivée'}.`);
   };
 
   const deleteCategory = async (id: string): Promise<void> => {
-    try {
-      await api.deleteCategory(id);
-      setCategories((prev) => prev.filter((c) => c.id !== id));
-      showToast('Catégorie supprimée de la base de données.');
-    } catch (error: any) {
-      setCategories((prev) => prev.filter((c) => c.id !== id));
-      showToast('Catégorie supprimée.');
-    }
+    await deleteCategoryFromFirestore(id);
+    setCategories((prev) => prev.filter((item) => item.id !== id));
+    showToast('Catégorie supprimée de Firestore.');
   };
 
-  // ----------------------------------------------------
-  // PRODUCT DATABASE ACTIONS
-  // ----------------------------------------------------
-
   const addProduct = async (productData: Partial<Product>): Promise<Product> => {
-    try {
-      const created = await api.createProduct(productData);
-      setProducts((prev) => [created, ...prev]);
-      showToast(`Livre audio "${created.title}" ajouté à la bibliothèque.`);
-      return created;
-    } catch (error: any) {
-      const slug = (productData.title || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)+/g, '');
-
-      const fallback: Product = {
-        id: `prod-${Date.now()}`,
-        title: productData.title || '',
-        author: productData.author || '',
-        slug: slug || `prod-${Date.now()}`,
-        cover: productData.cover || '/src/assets/images/cover_business_empire_1790615532791.jpg',
-        category: productData.category || 'business-entrepreneuriat',
-        normal_price: productData.normal_price || 29.9,
-        sale_price: productData.sale_price !== undefined ? productData.sale_price : null,
-        short_description: productData.short_description || '',
-        full_description: productData.full_description || '',
-        key_points: productData.key_points || [],
-        bonus: productData.bonus || '',
-        audio_url: productData.audio_url || '',
-        product_url: productData.product_url || `/produits/${slug}`,
-        is_best_seller: Boolean(productData.is_best_seller),
-        is_active: productData.is_active !== false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      setProducts((prev) => [fallback, ...prev]);
-      showToast(`Livre audio "${fallback.title}" ajouté.`);
-      return fallback;
-    }
+    const slug = (productData.title || '').toLowerCase().normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+    const created: Product = {
+      id: `prod-${Date.now()}`,
+      title: productData.title || '',
+      author: productData.author || '',
+      slug: slug || `prod-${Date.now()}`,
+      cover: productData.cover || '',
+      category: productData.category || '',
+      normal_price: productData.normal_price || 0,
+      sale_price: productData.sale_price !== undefined ? productData.sale_price : null,
+      short_description: productData.short_description || '',
+      full_description: productData.full_description || '',
+      key_points: productData.key_points || [],
+      bonus: productData.bonus || '',
+      audio_url: productData.audio_url || '',
+      product_url: productData.product_url || `/produits/${slug}`,
+      is_best_seller: Boolean(productData.is_best_seller),
+      is_active: productData.is_active !== false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    await saveProductToFirestore(created);
+    setProducts((prev) => [created, ...prev]);
+    showToast(`Livre audio "${created.title}" enregistré dans Firestore.`);
+    return created;
   };
 
   const updateProduct = async (id: string, updates: Partial<Product>): Promise<Product> => {
-    try {
-      const updated = await api.updateProduct(id, updates);
-      setProducts((prev) => prev.map((p) => (p.id === id ? updated : p)));
-      showToast(`Livre audio "${updated.title}" mis à jour.`);
-      return updated;
-    } catch (error: any) {
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === id ? { ...p, ...updates, updated_at: new Date().toISOString() } : p
-        )
-      );
-      const prod = products.find((p) => p.id === id)!;
-      showToast(`Livre audio mis à jour.`);
-      return { ...prod, ...updates };
-    }
+    const current = products.find((item) => item.id === id);
+    if (!current) throw new Error('Livre audio introuvable.');
+    const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
+    await saveProductToFirestore(updated);
+    setProducts((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast('Livre audio mis à jour dans Firestore.');
+    return updated;
   };
 
   const toggleProductActive = async (id: string): Promise<void> => {
-    try {
-      const updated = await api.toggleProductActive(id);
-      setProducts((prev) => prev.map((p) => (p.id === id ? updated : p)));
-      showToast(
-        `Produit "${updated.title}" ${updated.is_active ? 'activé' : 'désactivé'}.`
-      );
-    } catch (error: any) {
-      setProducts((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, is_active: !p.is_active } : p))
-      );
-      showToast(`Statut du produit modifié.`);
-    }
+    const current = products.find((item) => item.id === id);
+    if (!current) throw new Error('Livre audio introuvable.');
+    const updated = { ...current, is_active: !current.is_active, updated_at: new Date().toISOString() };
+    await saveProductToFirestore(updated);
+    setProducts((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast(`Livre audio ${updated.is_active ? 'activé' : 'désactivé'}.`);
   };
 
   const toggleProductBestSeller = async (id: string): Promise<void> => {
-    try {
-      const updated = await api.toggleProductBestSeller(id);
-      setProducts((prev) => prev.map((p) => (p.id === id ? updated : p)));
-      showToast(
-        `Produit "${updated.title}" ${updated.is_best_seller ? 'marqué Best-Seller' : 'retiré des Best-Sellers'}.`
-      );
-    } catch (error: any) {
-      setProducts((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, is_best_seller: !p.is_best_seller } : p))
-      );
-      showToast(`Statut Best-Seller modifié.`);
-    }
+    const current = products.find((item) => item.id === id);
+    if (!current) throw new Error('Livre audio introuvable.');
+    const updated = { ...current, is_best_seller: !current.is_best_seller, updated_at: new Date().toISOString() };
+    await saveProductToFirestore(updated);
+    setProducts((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast(`Livre audio ${updated.is_best_seller ? 'marqué Best-Seller' : 'retiré des Best-Sellers'}.`);
   };
 
   const deleteProduct = async (id: string): Promise<void> => {
-    try {
-      await api.deleteProduct(id);
-      setProducts((prev) => prev.filter((p) => p.id !== id));
-      showToast('Livre audio supprimé de la base de données.');
-    } catch (error: any) {
-      setProducts((prev) => prev.filter((p) => p.id !== id));
-      showToast('Livre audio supprimé.');
-    }
+    await deleteProductFromFirestore(id);
+    setProducts((prev) => prev.filter((item) => item.id !== id));
+    showToast('Livre audio supprimé de Firestore.');
   };
-
-  // ----------------------------------------------------
-  // TESTIMONIALS ACTIONS
-  // ----------------------------------------------------
 
   const addTestimonial = async (data: Partial<Testimonial>): Promise<Testimonial> => {
     try {
