@@ -9,9 +9,8 @@ import {
   query,
   where,
   orderBy,
-  limit,
 } from 'firebase/firestore';
-import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   Product,
   Category,
@@ -21,14 +20,6 @@ import {
   BlogPost,
   VipPack,
 } from '../types';
-import {
-  INITIAL_CATEGORIES,
-  INITIAL_PRODUCTS,
-  INITIAL_LEAD_MAGNETS,
-  INITIAL_TESTIMONIALS,
-  INITIAL_BLOG_POSTS,
-  INITIAL_VIP_PACK,
-} from '../data/initialData';
 
 // Collection names
 export const COLLECTIONS = {
@@ -529,8 +520,3 @@ export async function trackAnalyticsEventInFirestore(event: {
 }
 
 // ----------------------------------------------------
-// 10. SEEDING / BOOTSTRAP
-// Production catalogue starts empty. Demo content must only be added manually by an admin.
-export async function seedFirestoreIfEmpty(): Promise<void> {
-  // Intentionally disabled: an empty Firestore collection is a valid production state.
-}
