@@ -539,7 +539,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     const lm = leadMagnets.find((m) => m.id === leadMagnetId);
-    let downloadUrl = lm?.file_url || lm?.download_url || '/downloads/guide-visionbooks.pdf';
+    const downloadUrl = lm?.file_url || lm?.download_url || undefined;
     const leadMagnetTitle = lm?.title || leadData.lead_magnet_title || 'Guide offert';
 
     if (existingDup) {
