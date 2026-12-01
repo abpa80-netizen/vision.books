@@ -36,6 +36,7 @@ import {
   saveSettingToFirestore,
   subscribeVipPack,
   saveVipPackToFirestore,
+  deleteVipPackFromFirestore,
   seedFirestoreIfEmpty,
 } from '../services/firestoreService';
 
@@ -685,37 +686,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateVipPack = async (data: Partial<VipPack>): Promise<VipPack> => {
-    try {
-      const updated = await api.updateVipPack(data);
-      setVipPack(updated);
-      showToast('Pack VIP enregistré avec succès.', 'success');
-      return updated;
-    } catch (err: any) {
-      showToast(err.message || 'Erreur lors de la sauvegarde du Pack VIP', 'error');
-      throw err;
-    }
+    const updated = { ...(vipPack || { id: 'default' }), ...data, id: 'default' } as VipPack;
+    await saveVipPackToFirestore(updated);
+    setVipPack(updated);
+    showToast('Pack VIP enregistré dans Firestore.', 'success');
+    return updated;
   };
 
   const toggleVipPackActive = async (): Promise<VipPack | null> => {
-    try {
-      const updated = await api.toggleVipPack();
-      setVipPack(updated);
-      showToast(`Pack VIP ${updated.is_active ? 'activé' : 'désactivé'}.`, 'info');
-      return updated;
-    } catch (err: any) {
-      showToast('Erreur lors du changement de statut du Pack VIP', 'error');
-      return null;
-    }
+    if (!vipPack) return null;
+    const updated = { ...vipPack, is_active: !vipPack.is_active };
+    await saveVipPackToFirestore(updated);
+    setVipPack(updated);
+    showToast(`Pack VIP ${updated.is_active ? 'activé' : 'désactivé'}.`, 'info');
+    return updated;
   };
 
   const deleteVipPack = async (): Promise<void> => {
-    try {
-      await api.deleteVipPack();
-      setVipPack(null);
-      showToast('Pack VIP réinitialisé.', 'info');
-    } catch (err: any) {
-      showToast('Erreur lors de la suppression du Pack VIP', 'error');
-    }
+    await deleteVipPackFromFirestore();
+    setVipPack(null);
+    showToast('Pack VIP supprimé de Firestore.', 'info');
   };
 
   return (
