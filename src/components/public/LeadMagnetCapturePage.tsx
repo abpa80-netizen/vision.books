@@ -130,7 +130,11 @@ export const LeadMagnetCapturePage: React.FC<LeadMagnetCapturePageProps> = ({ sl
 
     try {
       const lmId = leadMagnet?.id || null;
-      const downloadPath = leadMagnet?.file_url || `/downloads/${leadMagnet?.slug || 'guide'}.pdf`;
+      const downloadPath = leadMagnet?.file_url || '';
+
+      if (!downloadPath) {
+        throw new Error('Cette ressource ne possède pas encore de fichier téléchargeable. Merci de réessayer plus tard.');
+      }
 
       // 1. Enregistrer le prospect
       const res = await addLead({
@@ -145,6 +149,7 @@ export const LeadMagnetCapturePage: React.FC<LeadMagnetCapturePageProps> = ({ sl
       trackLeadMagnetDownload(lmId || 'guide', `/lead-magnet/${leadMagnet?.slug || slug}`);
 
       const effectiveDownloadUrl = res.download_url || downloadPath;
+      if (!effectiveDownloadUrl) throw new Error('Le fichier de cette ressource est indisponible.');
 
       // 3. Permettre immédiatement le téléchargement du Lead Magnet (et uniquement du Lead Magnet)
       try {
