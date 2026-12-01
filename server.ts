@@ -1623,6 +1623,9 @@ app.post('/api/leads/generate-sequence', async (req, res) => {
           ? `${matchedProduct.sale_price} € (au lieu de ${matchedProduct.normal_price} €)`
           : `${matchedProduct.normal_price} €`)
       : 'tarif à confirmer';
+    const productLink = matchedProduct
+      ? new URL(`/produits/${encodeURIComponent(matchedProduct.slug)}`, 'https://vision-books.vercel.app').toString()
+      : '';
 
     const whatsappNumber = String(whatsapp_number || '').trim() || 'non renseigné';
 
@@ -1640,7 +1643,7 @@ ${lmBenefitsStr ? `- Bénéfices clés du guide : "${lmBenefitsStr}"` : ''}` : '
   * Auteur : "${matchedProduct?.author || 'non renseigné'}"
   * Prix : ${priceText}
   * Description : "${matchedProduct?.short_description || ''}"
-  * Fiche produit : "${matchedProduct?.product_url || (matchedProduct ? `/produits/${matchedProduct.slug}` : 'aucune fiche disponible')}"
+  * Fiche produit : "${productLink || 'aucune fiche disponible'}"
 - Numéro WhatsApp officiel VISION BOOKS : "${whatsappNumber}"
 
 CONSIGNES PARTICULIÈRES :
@@ -1670,7 +1673,7 @@ CONSIGNES PARTICULIÈRES :
 - Apporte une dernière clé de valeur.
 - Fais le lien avec notre livre audio « ${matchedProduct?.title || ''} » de ${matchedProduct?.author || ''}.
 - Utilise son vrai titre, auteur et tarif (${priceText}).
-- Ajoute son URL réelle de fiche produit : ${matchedProduct?.product_url || `/produits/${matchedProduct?.slug || ''}`}.
+- Ajoute son URL réelle de fiche produit : ${productLink}.
 - Explique pourquoi ce livre audio permet d'aller plus loin que le guide offert.
 - Propose une invitation chaleureuse et sans pression à découvrir un extrait ou commander sur WhatsApp en répondant à ce message.
 - Réponds en JSON : { "j3": "..." }`;
@@ -1678,7 +1681,7 @@ CONSIGNES PARTICULIÈRES :
       userInstruction = `Rédige les 3 messages de la séquence dans un objet JSON strict avec les clés "j1", "j2", "j3" :
 1. "j1" (Valeur et éducation) : Rappel bienveillant du guide « ${cleanLmTitle} », valeur concrète et question d'ouverture (zéro vente).
 2. "j2" (Histoire et prise de conscience) : Amorce variée, courte histoire ou mise en situation concrète crédible, question de réflexion (zéro vente).
-3. "j3" (Transition vers l'offre) : Valeur finale, recommandation du livre réel « ${matchedProduct?.title || ''} » par ${matchedProduct?.author || ''} à ${priceText}, avec sa fiche ${matchedProduct?.product_url || ''}, invitation naturelle à échanger ou commander.`;
+3. "j3" (Transition vers l'offre) : Valeur finale, recommandation du livre réel « ${matchedProduct?.title || ''} » par ${matchedProduct?.author || ''} à ${priceText}, avec sa fiche ${productLink}, invitation naturelle à échanger ou commander.`;
     }
 
     const fullPrompt = `${systemPrompt}\n\n${userInstruction}`;
@@ -1736,7 +1739,7 @@ Quel est votre plus grand levier de progression en ce moment ? ✨`;
 
 Ce livre audio peut vous aider à explorer davantage cette thématique. Il est proposé à ${priceText}.
 
-Découvrez sa fiche : ${matchedProduct.product_url || `/produits/${matchedProduct.slug}`}
+Découvrez sa fiche : ${productLink}
 
 Souhaitez-vous en savoir plus ? 🎧📚`
       : '';
@@ -1758,7 +1761,7 @@ Souhaitez-vous en savoir plus ? 🎧📚`
         title: matchedProduct.title,
         author: matchedProduct.author,
         slug: matchedProduct.slug,
-        product_url: matchedProduct.product_url || `/produits/${matchedProduct.slug}`,
+        product_url: productLink,
         price: priceText,
       } : null,
       generated_at: generatedAt,
