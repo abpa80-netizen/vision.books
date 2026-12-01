@@ -439,136 +439,93 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addTestimonial = async (data: Partial<Testimonial>): Promise<Testimonial> => {
-    try {
-      const created = await api.createTestimonial(data);
-      setTestimonials((prev) => [created, ...prev]);
-      showToast('Témoignage publié avec succès.');
-      return created;
-    } catch {
-      const fallback: Testimonial = {
-        id: `testi-${Date.now()}`,
-        name: data.name || 'Client vérifié',
-        role: data.role || '',
-        company: data.company || '',
-        avatar_url: data.avatar_url || data.avatarUrl || '',
-        content: data.content || '',
-        rating: data.rating || 5,
-        audiobook_title: data.audiobook_title || data.audiobookTitle || '',
-        is_active: data.is_active !== false,
-      };
-      setTestimonials((prev) => [fallback, ...prev]);
-      showToast('Témoignage enregistré.');
-      return fallback;
-    }
+    const created: Testimonial = {
+      id: `testi-${Date.now()}`,
+      name: data.name || 'Client',
+      role: data.role || '',
+      company: data.company || '',
+      avatar_url: data.avatar_url || data.avatarUrl || '',
+      content: data.content || '',
+      rating: data.rating || 5,
+      audiobook_title: data.audiobook_title || data.audiobookTitle || '',
+      is_active: data.is_active !== false,
+    };
+    await saveTestimonialToFirestore(created);
+    setTestimonials((prev) => [created, ...prev]);
+    showToast('Témoignage enregistré dans Firestore.');
+    return created;
   };
 
   const updateTestimonial = async (id: string, updates: Partial<Testimonial>): Promise<Testimonial> => {
-    try {
-      const updated = await api.updateTestimonial(id, updates);
-      setTestimonials((prev) => prev.map((t) => (t.id === id ? updated : t)));
-      showToast('Témoignage mis à jour.');
-      return updated;
-    } catch {
-      setTestimonials((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
-      const updated = testimonials.find((t) => t.id === id) as Testimonial;
-      showToast('Témoignage mis à jour.');
-      return updated || (updates as Testimonial);
-    }
+    const current = testimonials.find((item) => item.id === id);
+    if (!current) throw new Error('Témoignage introuvable.');
+    const updated = { ...current, ...updates };
+    await saveTestimonialToFirestore(updated);
+    setTestimonials((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast('Témoignage mis à jour dans Firestore.');
+    return updated;
   };
 
   const toggleTestimonialStatus = async (id: string): Promise<void> => {
-    try {
-      const updated = await api.toggleTestimonial(id);
-      setTestimonials((prev) => prev.map((t) => (t.id === id ? updated : t)));
-      showToast(`Témoignage ${updated.is_active ? 'publié' : 'dépublié'}.`);
-    } catch {
-      setTestimonials((prev) => prev.map((t) => (t.id === id ? { ...t, is_active: !t.is_active } : t)));
-      showToast('Statut du témoignage modifié.');
-    }
+    const current = testimonials.find((item) => item.id === id);
+    if (!current) throw new Error('Témoignage introuvable.');
+    const updated = { ...current, is_active: !current.is_active };
+    await saveTestimonialToFirestore(updated);
+    setTestimonials((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast(`Témoignage ${updated.is_active ? 'publié' : 'dépublié'}.`);
   };
 
   const deleteTestimonial = async (id: string): Promise<void> => {
-    try {
-      await api.deleteTestimonial(id);
-      setTestimonials((prev) => prev.filter((t) => t.id !== id));
-      showToast('Témoignage supprimé.');
-    } catch {
-      setTestimonials((prev) => prev.filter((t) => t.id !== id));
-      showToast('Témoignage retiré.');
-    }
+    await deleteTestimonialFromFirestore(id);
+    setTestimonials((prev) => prev.filter((item) => item.id !== id));
+    showToast('Témoignage supprimé de Firestore.');
   };
 
-  // ----------------------------------------------------
-  // BLOG POSTS ACTIONS
-  // ----------------------------------------------------
-
   const addBlogPost = async (data: Partial<BlogPost>): Promise<BlogPost> => {
-    try {
-      const created = await api.createBlogPost(data);
-      setBlogPosts((prev) => [created, ...prev]);
-      showToast(`Article "${created.title}" créé avec succès.`);
-      return created;
-    } catch (err) {
-      const slug = (data.slug || data.title || `article-${Date.now()}`)
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)+/g, '');
-
-      const fallback: BlogPost = {
-        id: `blog-${Date.now()}`,
-        title: data.title || '',
-        slug: slug || `blog-${Date.now()}`,
-        excerpt: data.excerpt || '',
-        content: data.content || '',
-        category: data.category || 'Méthodologie & Efficacité',
-        author: data.author || 'Équipe Éditoriale VISION BOOKS',
-        date: data.date || new Date().toLocaleDateString('fr-FR'),
-        readTime: data.readTime || '5 min',
-        imageUrl: data.imageUrl || data.image_url || '/src/assets/images/cover_business_empire_1790615532791.jpg',
-        is_published: data.is_published !== false,
-      };
-      setBlogPosts((prev) => [fallback, ...prev]);
-      showToast('Article enregistré.');
-      return fallback;
-    }
+    const slug = (data.slug || data.title || `article-${Date.now()}`).toLowerCase()
+      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+    const created: BlogPost = {
+      id: `blog-${Date.now()}`,
+      title: data.title || '',
+      slug: slug || `blog-${Date.now()}`,
+      excerpt: data.excerpt || '',
+      content: data.content || '',
+      category: data.category || 'Méthodologie & Efficacité',
+      author: data.author || 'Équipe Éditoriale VISION BOOKS',
+      date: data.date || new Date().toLocaleDateString('fr-FR'),
+      readTime: data.readTime || '5 min',
+      imageUrl: data.imageUrl || data.image_url || '',
+      is_published: data.is_published !== false,
+    };
+    await saveBlogPostToFirestore(created);
+    setBlogPosts((prev) => [created, ...prev]);
+    showToast('Article enregistré dans Firestore.');
+    return created;
   };
 
   const updateBlogPost = async (id: string, updates: Partial<BlogPost>): Promise<BlogPost> => {
-    try {
-      const updated = await api.updateBlogPost(id, updates);
-      setBlogPosts((prev) => prev.map((p) => (p.id === id ? updated : p)));
-      showToast('Article mis à jour avec succès.');
-      return updated;
-    } catch {
-      setBlogPosts((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
-      const updated = blogPosts.find((p) => p.id === id) as BlogPost;
-      showToast('Article mis à jour.');
-      return updated || (updates as BlogPost);
-    }
+    const current = blogPosts.find((item) => item.id === id);
+    if (!current) throw new Error('Article introuvable.');
+    const updated = { ...current, ...updates };
+    await saveBlogPostToFirestore(updated);
+    setBlogPosts((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast('Article mis à jour dans Firestore.');
+    return updated;
   };
 
   const toggleBlogPostStatus = async (id: string): Promise<void> => {
-    try {
-      const updated = await api.toggleBlogPost(id);
-      setBlogPosts((prev) => prev.map((p) => (p.id === id ? updated : p)));
-      showToast(`Article ${updated.is_published ? 'publié' : 'dépublié'}.`);
-    } catch {
-      setBlogPosts((prev) => prev.map((p) => (p.id === id ? { ...p, is_published: !p.is_published } : p)));
-      showToast('Statut de publication modifié.');
-    }
+    const current = blogPosts.find((item) => item.id === id);
+    if (!current) throw new Error('Article introuvable.');
+    const updated = { ...current, is_published: !current.is_published };
+    await saveBlogPostToFirestore(updated);
+    setBlogPosts((prev) => prev.map((item) => item.id === id ? updated : item));
+    showToast(`Article ${updated.is_published ? 'publié' : 'dépublié'}.`);
   };
 
   const deleteBlogPost = async (id: string): Promise<void> => {
-    try {
-      await api.deleteBlogPost(id);
-      setBlogPosts((prev) => prev.filter((p) => p.id !== id));
-      showToast('Article supprimé de la base de données.');
-    } catch {
-      setBlogPosts((prev) => prev.filter((p) => p.id !== id));
-      showToast('Article supprimé.');
-    }
+    await deleteBlogPostFromFirestore(id);
+    setBlogPosts((prev) => prev.filter((item) => item.id !== id));
+    showToast('Article supprimé de Firestore.');
   };
 
   const updateLeadStatus = async (id: string, status: Lead['status']): Promise<void> => {
