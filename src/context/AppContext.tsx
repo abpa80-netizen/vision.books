@@ -193,51 +193,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currency: 'EUR',
   });
 
-  // Load from SQLite API for hybrid backup resilience
+  // Firestore listeners are the sole source of persisted application data.
   const refreshData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [dbCats, dbProds, dbLms, dbLeads, dbSettings, dbBlog, dbTestis, dbVip] = await Promise.all([
-        api.getCategories().catch(() => null),
-        api.getProducts().catch(() => null),
-        api.getLeadMagnets().catch(() => null),
-        api.getLeads().catch(() => null),
-        api.getSettings().catch(() => null),
-        api.getBlogPosts().catch(() => null),
-        api.getTestimonials().catch(() => null),
-        api.getVipPack().catch(() => null),
-      ]);
-
-      if (dbCats && Array.isArray(dbCats) && dbCats.length > 0) {
-        setCategories(dbCats);
-      }
-      if (dbProds && Array.isArray(dbProds) && dbProds.length > 0) {
-        setProducts(dbProds);
-      }
-      if (dbLms && Array.isArray(dbLms) && dbLms.length > 0) {
-        setLeadMagnets(dbLms);
-      }
-      if (dbLeads && Array.isArray(dbLeads)) {
-        setLeads(dbLeads);
-      }
-      if (dbSettings && typeof dbSettings === 'object') {
-        setSettings((prev) => ({ ...prev, ...dbSettings }));
-      }
-      if (dbBlog && Array.isArray(dbBlog) && dbBlog.length > 0) {
-        setBlogPosts(dbBlog);
-      }
-      if (dbTestis && Array.isArray(dbTestis) && dbTestis.length > 0) {
-        setTestimonials(dbTestis);
-      }
-      if (dbVip) {
-        setVipPack(dbVip);
-      }
-    } catch (err) {
-      console.warn('Could not sync with SQLite DB on start:', err);
+      await refreshLeads();
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [refreshLeads]);
 
   // FIRESTORE REAL-TIME SYNCHRONIZATION & PERSISTENCE
   useEffect(() => {
@@ -555,12 +519,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw e;
     }
 
-    // 3. Persist in SQLite DB as dual layer
-    try {
-      await api.updateLead(id, updates);
-    } catch (e) {
-      console.warn('Could not update lead in SQLite:', e);
-    }
   };
 
   const addLead = async (leadData: any): Promise<{ success: boolean; download_url?: string; lead?: Lead }> => {
@@ -643,21 +601,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw new Error(userMsg);
     }
 
-    // 3. Persistance secondaire SQLite
-    try {
-      const res = await api.createLead({
-        id: stableId,
-        first_name: firstName,
-        whatsapp,
-        lead_magnet_id: leadMagnetId,
-        source,
-      });
-      if (res.download_url) {
-        downloadUrl = res.download_url;
-      }
-    } catch (sqliteErr) {
-      console.warn('Dual-layer SQLite sync notice:', sqliteErr);
-    }
 
     // 4. Mise à jour de l'état local
     setLeads((prev) => [savedLead, ...prev.filter((l) => l.id !== savedLead.id)]);
