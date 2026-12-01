@@ -64,6 +64,7 @@ export const LeadsView: React.FC = () => {
     deleteLead,
     updateLeadData,
     leadMagnets,
+    products,
     showToast,
     settings,
   } = useApp();
@@ -180,6 +181,20 @@ export const LeadsView: React.FC = () => {
         whatsapp: lead.whatsapp || lead.phone || '',
         lead_magnet_id: lead.lead_magnet_id || null,
         lead_magnet_title: lead.lead_magnet_title || 'Guide offert',
+        lead_magnet_context: leadMagnets.find((item) => item.id === lead.lead_magnet_id) || null,
+        products_context: products.filter((item) => item.is_active).map((item) => ({
+          id: item.id,
+          title: item.title,
+          author: item.author,
+          slug: item.slug,
+          category: item.category,
+          normal_price: item.normal_price,
+          sale_price: item.sale_price,
+          short_description: item.short_description,
+          product_url: item.product_url || `/produits/${item.slug}`,
+          is_best_seller: item.is_best_seller,
+        })),
+        whatsapp_number: settings?.whatsapp_number || settings?.whatsapp || '',
         step: 'all',
       });
 
@@ -219,6 +234,20 @@ export const LeadsView: React.FC = () => {
         whatsapp: lead.whatsapp || lead.phone || '',
         lead_magnet_id: lead.lead_magnet_id || null,
         lead_magnet_title: lead.lead_magnet_title || 'Guide offert',
+        lead_magnet_context: leadMagnets.find((item) => item.id === lead.lead_magnet_id) || null,
+        products_context: products.filter((item) => item.is_active).map((item) => ({
+          id: item.id,
+          title: item.title,
+          author: item.author,
+          slug: item.slug,
+          category: item.category,
+          normal_price: item.normal_price,
+          sale_price: item.sale_price,
+          short_description: item.short_description,
+          product_url: item.product_url || `/produits/${item.slug}`,
+          is_best_seller: item.is_best_seller,
+        })),
+        whatsapp_number: settings?.whatsapp_number || settings?.whatsapp || '',
         step,
       });
 
