@@ -12,34 +12,34 @@ function text(value: unknown, fallback = ''): string {
 
 function priceFor(product: ProductContext): string {
   return product.sale_price !== null && product.sale_price !== undefined
-    ? \`\${product.sale_price} € (au lieu de \${product.normal_price} €)\`
-    : \`\${product.normal_price} €\`;
+    ? `${product.sale_price} € (au lieu de ${product.normal_price} €)`
+    : `${product.normal_price} €`;
 }
 
 function fallbackMessages(name: string, magnetTitle: string, product: ProductContext | null) {
-  const j1 = \`Bonjour \${name} ! 🎧
+  const j1 = `Bonjour ${name} ! 🎧
 
-J'espère que vous avez pu découvrir « \${magnetTitle} ».
+J'espère que vous avez pu découvrir « ${magnetTitle} ».
 
 Pour tirer une vraie valeur de cette ressource, choisissez une seule idée qui vous parle et transformez-la en une petite action concrète aujourd'hui.
 
-Quel point aimeriez-vous approfondir en priorité ? 💡\`;
-  const j2 = \`Bonjour \${name},
+Quel point aimeriez-vous approfondir en priorité ? 💡`;
+  const j2 = `Bonjour ${name},
 
 Une idée mérite souvent d'être testée plutôt que simplement lue. Face à un objectif important, prenez un moment pour identifier l'habitude ou la décision qui vous ferait avancer le plus.
 
-C'est justement le type de réflexion que propose « \${magnetTitle} ».
+C'est justement le type de réflexion que propose « ${magnetTitle} ».
 
-Quelle serait, selon vous, la première chose à faire évoluer ? ✨\`;
-  const url = product?.product_url || (product ? \`/produits/\${product.slug}\` : '');
+Quelle serait, selon vous, la première chose à faire évoluer ? ✨`;
+  const url = product?.product_url || (product ? `/produits/${product.slug}` : '');
   const j3 = product
-    ? \`\${name}, pour approfondir le sujet de votre ressource, je vous recommande « \${product.title} » de \${product.author}.
+    ? `${name}, pour approfondir le sujet de votre ressource, je vous recommande « ${product.title} » de ${product.author}.
 
-Ce livre audio explore cette thématique plus en détail. Il est proposé à \${priceFor(product)}.
+Ce livre audio explore cette thématique plus en détail. Il est proposé à ${priceFor(product)}.
 
-Découvrez sa fiche : \${url}
+Découvrez sa fiche : ${url}
 
-Souhaitez-vous en savoir plus ? 🎧📚\`
+Souhaitez-vous en savoir plus ? 🎧📚`
     : '';
   return { j1, j2, j3 };
 }
@@ -62,9 +62,9 @@ export default async function handler(req: any, res: any) {
 
     let recommended: ProductContext | null = products[0] || null;
     if (magnet && products.length) {
-      const magnetWords = \`\${magnetTitle} \${text(magnet.description)} \${text(magnet.topic)} \${Array.isArray(magnet.benefits) ? magnet.benefits.join(' ') : text(magnet.benefits)}\`.toLowerCase();
+      const magnetWords = `${magnetTitle} ${text(magnet.description)} ${text(magnet.topic)} ${Array.isArray(magnet.benefits) ? magnet.benefits.join(' ') : text(magnet.benefits)}`.toLowerCase();
       const match = products.find((p) => {
-        const haystack = \`\${p.title} \${p.category || ''} \${p.short_description || ''}\`.toLowerCase();
+        const haystack = `${p.title} ${p.category || ''} ${p.short_description || ''}`.toLowerCase();
         return (
           ((magnetWords.includes('financ') || magnetWords.includes('libert')) && (haystack.includes('financ') || haystack.includes('libert'))) ||
           ((magnetWords.includes('mindset') || magnetWords.includes('mental')) && (haystack.includes('mindset') || haystack.includes('pouvoir'))) ||
@@ -80,29 +80,29 @@ export default async function handler(req: any, res: any) {
     }
 
     const fallback = fallbackMessages(name, magnetTitle, recommended);
-    const productUrl = recommended?.product_url || (recommended ? \`/produits/\${recommended.slug}\` : '');
+    const productUrl = recommended?.product_url || (recommended ? `/produits/${recommended.slug}` : '');
     const price = recommended ? priceFor(recommended) : '';
     const whatsappNumber = text(body.whatsapp_number, 'non renseigné');
     let generated: { j1?: string; j2?: string; j3?: string } = {};
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY || '';
 
     if (apiKey) {
-      const prompt = \`Tu es le conseiller éditorial et relation client de VISION BOOKS. Rédige des messages WhatsApp en français soigné, humains, concis, sans promesse exagérée ni fait inventé. Utilise 1 à 3 emojis par message.
+      const prompt = `Tu es le conseiller éditorial et relation client de VISION BOOKS. Rédige des messages WhatsApp en français soigné, humains, concis, sans promesse exagérée ni fait inventé. Utilise 1 à 3 emojis par message.
 
-Prospect : \${name}
-Ressource réellement téléchargée : \${magnetTitle}
-Description : \${text(magnet?.description, 'Non fournie')}
-Bénéfices : \${Array.isArray(magnet?.benefits) ? magnet.benefits.join(', ') : text(magnet?.benefits, 'Non fournis')}
-Numéro WhatsApp officiel : \${whatsappNumber}
+Prospect : ${name}
+Ressource réellement téléchargée : ${magnetTitle}
+Description : ${text(magnet?.description, 'Non fournie')}
+Bénéfices : ${Array.isArray(magnet?.benefits) ? magnet.benefits.join(', ') : text(magnet?.benefits, 'Non fournis')}
+Numéro WhatsApp officiel : ${whatsappNumber}
 
 Livre réel du catalogue pour J3 :
-\${recommended ? \`Titre : \${recommended.title}\\nAuteur : \${recommended.author}\\nPrix : \${price}\\nDescription : \${text(recommended.short_description, 'Non fournie')}\\nLien exact : \${productUrl}\` : 'Aucun livre disponible.'}
+${recommended ? `Titre : ${recommended.title}\\nAuteur : ${recommended.author}\\nPrix : ${price}\\nDescription : ${text(recommended.short_description, 'Non fournie')}\\nLien exact : ${productUrl}` : 'Aucun livre disponible.'}
 
 J1 : rappelle la ressource, apporte un conseil concret lié à son sujet, sans vente ni lien produit, termine par une question.
 J2 : propose une mise en situation crédible liée au sujet, sans anecdote inventée présentée comme un fait réel, sans vente directe, termine par une question.
 J3 : présente le livre réel ci-dessus, explique le lien avec la ressource gratuite, mentionne exactement le prix et insère le lien exact dans le message.
-\${step === 'J1' ? 'Ne renseigne que j1.' : step === 'J2' ? 'Ne renseigne que j2.' : step === 'J3' ? 'Ne renseigne que j3.' : 'Renseigne j1, j2 et j3.'}
-Réponds uniquement en JSON : { "j1": "...", "j2": "...", "j3": "..." }.\`;
+${step === 'J1' ? 'Ne renseigne que j1.' : step === 'J2' ? 'Ne renseigne que j2.' : step === 'J3' ? 'Ne renseigne que j3.' : 'Renseigne j1, j2 et j3.'}
+Réponds uniquement en JSON : { "j1": "...", "j2": "...", "j3": "..." }.`;
 
       try {
         const ai = new GoogleGenAI({ apiKey });
