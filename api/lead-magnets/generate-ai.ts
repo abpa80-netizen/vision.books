@@ -29,7 +29,7 @@ export default async function handler(req: any, res: any) {
     const raw = String(b.raw_content || '').trim(), field = String(b.field_to_regenerate || '').trim();
     if (!title && !topic) return res.status(400).json({ error: 'Veuillez renseigner un titre ou un sujet.' });
     if (field && !FIELDS.includes(field)) return res.status(400).json({ error: 'Champ à régénérer non autorisé.' });
-    const prompt = 'Tu es directeur marketing de VISION BOOKS. Rédige en français un contenu utile et crédible pour une ressource gratuite. N’invente ni statistiques, témoignages, résultats garantis, ni contenu non fourni. Titre: ' + (title || topic) + '. Sujet: ' + topic + '. Public: ' + audience + '. Notes réelles: ' + (raw || 'aucune').slice(0, 12000) + '. ' + (field ? 'Régénère uniquement le champ ' + field + ' avec le contexte existant: ' + JSON.stringify(b.existing_values || {}) : 'Génère tous les champs.') + ' Retourne uniquement JSON avec ces 13 champs: title, subtitle, hook, description, benefits (3 éléments), key_points (3 éléments), visitor_content, short_pitch, cta_text, share_caption, social_post (avec [LIEN À AJOUTER]), landing_text, curiosity_hook.';
+    const prompt = 'Tu es directeur marketing de VISION BOOKS. Rédige en français un contenu utile et crédible pour une ressource gratuite. N’invente ni statistiques, témoignages, résultats garantis, ni contenu non fourni. Titre: ' + (title || topic) + '. Sujet: ' + topic + '. Public: ' + audience + '. Notes réelles: ' + (raw || 'aucune').slice(0, 12000) + '. ' + (field ? 'Régénère uniquement le champ ' + field + ' avec le contexte existant: ' + JSON.stringify(b.existing_values || {}) + '. Retourne uniquement un objet JSON contenant la propriété ' + field + ' et sa nouvelle valeur.' : 'Génère tous les champs. Retourne uniquement JSON avec ces 13 champs: title, subtitle, hook, description, benefits (3 éléments), key_points (3 éléments), visitor_content, short_pitch, cta_text, share_caption, social_post (avec [LIEN À AJOUTER]), landing_text, curiosity_hook.');
     const base = fallback(title, topic, audience);
     let generated: any = null;
     const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
@@ -38,7 +38,7 @@ export default async function handler(req: any, res: any) {
       for (const model of ['gemini-2.5-flash','gemini-2.0-flash']) {
         try {
           const out = await ai.models.generateContent({ model, contents: prompt, config: { responseMimeType: 'application/json', temperature: 0.7 } });
-          if (out.text) { const parsed = JSON.parse(out.text.trim()); if (parsed.title && parsed.description && parsed.cta_text) { generated = parsed; break; } }
+          if (out.text) { const parsed = JSON.parse(out.text.trim()); const valid = field ? Object.prototype.hasOwnProperty.call(parsed, field) : Boolean(parsed.title && parsed.description && parsed.cta_text); if (valid) { generated = parsed; break; } }
         } catch (e) { console.warn('Lead magnet AI model failed', model, e); }
       }
     }
