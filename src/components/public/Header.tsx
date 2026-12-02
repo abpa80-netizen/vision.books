@@ -37,7 +37,7 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-800/80 bg-neutral-950/90 backdrop-blur-md">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 sm:h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single Brand element */}
         <a
           href="/"
@@ -47,11 +47,11 @@ export const Header: React.FC = () => {
           }}
           className="group flex items-center gap-3"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-neutral-950 shadow-sm transition-transform group-hover:scale-105">
-            <Headphones className="h-6 w-6 stroke-[2.2]" />
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-neutral-950 shadow-sm transition-transform group-hover:scale-105">
+            <Headphones className="h-5 w-5 sm:h-6 sm:w-6 stroke-[2.2]" />
           </div>
           <div className="flex flex-col">
-            <span className="font-display text-xl font-bold tracking-tight text-white group-hover:text-amber-400 transition-colors">
+            <span className="font-display text-lg sm:text-xl font-bold tracking-tight text-white group-hover:text-amber-400 transition-colors">
               VISION BOOKS
             </span>
             <span className="text-[10px] uppercase tracking-widest text-neutral-400">
