@@ -16,9 +16,9 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="border-t border-neutral-800 bg-neutral-950 py-16 text-neutral-400">
+    <footer className="border-t border-neutral-800 bg-neutral-950 py-10 sm:py-12 text-neutral-400">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           {/* Brand Col */}
           <div className="lg:col-span-2">
             <div className="flex items-center gap-3">
@@ -151,7 +151,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-neutral-850 pt-8 sm:flex-row text-xs text-neutral-400">
+        <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-neutral-850 pt-8 sm:flex-row text-xs text-neutral-400">
           <p>© 2026 VISION BOOKS. Tous droits réservés.</p>
           <div className="flex gap-6">
             <span className="hover:text-neutral-300 cursor-pointer">Conditions Générales</span>
