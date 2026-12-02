@@ -570,8 +570,6 @@ ${productUrl}`;
 
                 </div>
 
-                {/* Key Points Summary Teaser */}                </div>
-
                 {/* Key Points Summary Teaser */}
                 <div className="mt-8 rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-500">
@@ -833,27 +831,7 @@ ${productUrl}`;
 
                     <div className="py-2.5 flex items-center justify-between">
                       <span className="text-neutral-400">Format :</span>
-                      <span className="font-semibold text-white">Livre Audio Numérique (MP3)</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Débit audio :</span>
-                      <span className="font-semibold text-white">320 kbps Haute Définition</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Langue :</span>
-                      <span className="font-semibold text-white">Français (Intégral)</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Protection :</span>
-                      <span className="font-semibold text-emerald-400">Sans DRM (Usage libre)</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Disponibilité :</span>
-                      <span className="font-semibold text-emerald-400">Immédiate après validation</span>
+                      <span className="font-semibold text-white">{formatInfo.label}</span>
                     </div>
                   </div>
 
@@ -953,22 +931,9 @@ ${productUrl}`;
                 </button>
               </div>
 
-              <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-neutral-400">
-                <span className="flex items-center gap-1">
-                  <Check className="h-3 w-3 text-emerald-400" />
-                  Téléchargement direct
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Check className="h-3 w-3 text-emerald-400" />
-                  Bonus inclus offert
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Check className="h-3 w-3 text-emerald-400" />
-                  Paiement sécurisé
-                </span>
-              </div>
+              {product.bonus && (
+                <p className="mt-4 text-xs text-neutral-400">Un bonus est inclus avec cette offre.</p>
+              )}
             </div>
           </div>
         </section>
@@ -1017,30 +982,6 @@ ${productUrl}`;
           </section>
         )}
       </main>
-
-      {/* ================================================================ */}
-      {/* MOBILE STICKY CTA BAR (Optimized Conversion on Mobile Devices)     */}
-      {/* ================================================================ */}
-      <div className="hidden sm:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-800 bg-neutral-950/95 p-3 backdrop-blur-md flex items-center justify-between gap-3 shadow-2xl">
-        <div className="flex flex-col">
-          <span className="font-mono text-lg font-extrabold text-amber-400">
-            {currentPrice.toFixed(2)} €
-          </span>
-          {hasPromo && (
-            <span className="font-mono text-[10px] text-neutral-500 line-through">
-              {regularPrice.toFixed(2)} €
-            </span>
-          )}
-        </div>
-
-        <button
-          onClick={handleOrderWhatsApp}
-          className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-md active:scale-95 transition-transform"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span>Commander sur WhatsApp</span>
-        </button>
-      </div>
 
       <Footer />
       <AudioPreviewModal />
