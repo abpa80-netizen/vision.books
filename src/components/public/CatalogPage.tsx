@@ -14,11 +14,11 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 
-export const CatalogPage: React.FC = () => {
+export const CatalogPage: React.FC<{ initialBestSellerOnly?: boolean }> = ({ initialBestSellerOnly = false }) => {
   const { products, categories, navigateTo, setActivePreviewProduct } = useApp();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [filterBestSeller, setFilterBestSeller] = useState(false);
+  const [filterBestSeller, setFilterBestSeller] = useState(initialBestSellerOnly);
   const [sortBy, setSortBy] = useState<'recommended' | 'price-asc' | 'price-desc' | 'title'>('recommended');
 
   const activeCategories = useMemo(() => categories.filter((c) => c.is_active), [categories]);
@@ -89,7 +89,7 @@ export const CatalogPage: React.FC = () => {
               <span>Accueil</span>
             </button>
             <span>/</span>
-            <span className="text-amber-400 font-medium">Catalogue Complet</span>
+            <span className="text-amber-400 font-medium">{initialBestSellerOnly ? 'Tous les Best-Sellers' : 'Catalogue Complet'}</span>
           </nav>
 
           {/* Heading */}
@@ -99,10 +99,10 @@ export const CatalogPage: React.FC = () => {
               <span>Bibliothèque Audio</span>
             </span>
             <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Tous Nos Livres Audio
+              {initialBestSellerOnly ? 'Tous Nos Best-Sellers' : 'Tous Nos Livres Audio'}
             </h1>
             <p className="mt-3 text-sm text-neutral-400 leading-relaxed">
-              Explorez l'intégralité de nos condensés de haute valeur pour transformer vos connaissances en actions concrètes.
+              {initialBestSellerOnly ? 'Retrouvez tous nos livres audio sélectionnés parmi les incontournables.' : 'Explorez l’intégralité de nos condensés de haute valeur pour transformer vos connaissances en actions concrètes.'}
             </p>
           </div>
 
