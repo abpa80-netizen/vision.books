@@ -66,7 +66,7 @@ Merci de m'indiquer la marche à suivre pour débloquer immédiatement mes accè
   };
 
   return (
-    <section id="pack-vip" className="relative overflow-hidden border-b border-neutral-800 bg-gradient-to-b from-neutral-950 via-neutral-900 to-neutral-950 py-20 lg:py-28">
+    <section id="pack-vip" className="relative overflow-hidden border-b border-neutral-800 bg-gradient-to-b from-neutral-950 via-neutral-900 to-neutral-950 py-12 sm:py-14 lg:py-16">
       {/* Ambient background glow */}
       <div
         className="pointer-events-none absolute top-1/2 left-1/2 h-[450px] w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-500/10 blur-[130px]"
@@ -74,8 +74,8 @@ Merci de m'indiquer la marche à suivre pour débloquer immédiatement mes accè
       />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl rounded-3xl border-2 border-amber-500/40 bg-neutral-950/90 p-8 sm:p-12 shadow-2xl backdrop-blur-xl">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+        <div className="mx-auto max-w-4xl rounded-3xl border-2 border-amber-500/40 bg-neutral-950/90 p-5 sm:p-8 shadow-2xl backdrop-blur-xl">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
             {/* Visual cover column */}
             <div className="lg:col-span-5">
               <div className="relative mx-auto max-w-sm lg:max-w-none">
@@ -100,7 +100,7 @@ Merci de m'indiquer la marche à suivre pour débloquer immédiatement mes accè
                 </div>
 
                 {/* Sub-badge guarantee */}
-                <div className="mt-4 flex items-center justify-center gap-2 text-xs text-neutral-400 text-center">
+                <div className="mt-3 flex items-center justify-center gap-2 text-xs text-neutral-400 text-center">
                   <ShieldCheck className="h-4 w-4 text-amber-500" />
                   <span>Accès instantané & illimité • Pas d'abonnement récurrent</span>
                 </div>
@@ -108,7 +108,7 @@ Merci de m'indiquer la marche à suivre pour débloquer immédiatement mes accè
             </div>
 
             {/* Content & CTA Column */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 space-y-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
@@ -159,7 +159,7 @@ Merci de m'indiquer la marche à suivre pour débloquer immédiatement mes accè
 
               {/* Inclusions list */}
               {inclusions.length > 0 && (
-                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4 sm:p-5">
+                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-3 sm:p-4">
                   <div className="text-xs font-bold uppercase tracking-wider text-neutral-200 mb-3">
                     Inclus immédiatement dans votre accès :
                   </div>
@@ -208,7 +208,7 @@ Merci de m'indiquer la marche à suivre pour débloquer immédiatement mes accè
                   )}
                 </div>
 
-                <div className="mt-5">
+                <div className="mt-4">
                   <button
                     onClick={handleOrderVipWhatsApp}
                     className="group flex w-full items-center justify-center gap-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 px-6 py-4 text-base sm:text-lg font-extrabold text-white shadow-xl shadow-emerald-950/60 transition-all active:scale-[0.99] cursor-pointer"
