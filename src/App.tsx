@@ -80,6 +80,11 @@ const MainRouter: React.FC = () => {
       return <BlogPage />;
     }
 
+    // Dedicated Best-Sellers catalog
+    if (currentPath === '/best-sellers' || currentPath === '/best-sellers/') {
+      return <CatalogPage initialBestSellerOnly />;
+    }
+
     // Full Catalog Route: /produits or /produits/ (without a slug)
     if (currentPath === '/produits' || currentPath === '/produits/') {
       return <CatalogPage />;
