@@ -419,98 +419,31 @@ ${productUrl}`;
                   </div>
                 </div>
 
-                {/* Lecteur Audio Interactif Intégré */}
-                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-5 shadow-xl">
-                  <div className="flex items-center justify-between">
+                {audioSrc ? (
+                  <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-5 shadow-xl">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                        <Headphones className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white">Extrait Audio Disponible</div>
-                        <div className="text-[10px] text-neutral-400">Mastering studio HD • Écoute immédiate</div>
-                      </div>
+                      <Headphones className="h-4 w-4 text-amber-400" />
+                      <div className="text-xs font-bold text-white">Écouter un extrait</div>
                     </div>
-                    <span className="font-mono text-xs text-amber-400 font-semibold tabular-nums">
-                      {formatTime(currentTime)} / {formatTime(duration)}
-                    </span>
-                  </div>
-
-                  {/* Progress scrubber */}
-                  <div className="mt-4">
-                    <input
-                      type="range"
-                      min={0}
-                      max={duration || 120}
-                      value={currentTime}
-                      onChange={handleSeek}
-                      className="w-full accent-amber-500 h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
-                    />
-                  </div>
-
-                  {/* Player controls */}
-                  <div className="mt-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={togglePlayAudio}
-                        className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-neutral-950 transition-all hover:bg-amber-400 active:scale-95 shadow-sm"
-                      >
-                        {isPlaying ? (
-                          <>
-                            <Pause className="h-3.5 w-3.5 fill-current" />
-                            <span>Pause</span>
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                            <span>Écouter l'extrait</span>
-                          </>
-                        )}
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <span className="font-mono text-xs text-amber-400 tabular-nums">{formatTime(currentTime)} / {formatTime(duration)}</span>
+                      <input type="range" min={0} max={duration || 120} value={currentTime} onChange={handleSeek} className="w-full accent-amber-500 h-1.5 bg-neutral-800 rounded-lg cursor-pointer" />
+                    </div>
+                    <div className="mt-3 flex items-center justify-between">
+                      <button onClick={togglePlayAudio} className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-neutral-950">
+                        {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        {isPlaying ? 'Pause' : "Écouter l’extrait"}
                       </button>
-
-                      {isPlaying && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
-                          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-                          <span>Lecture en cours</span>
-                        </span>
-                      )}
+                      <button onClick={() => { if (audioRef.current) { audioRef.current.muted = !isMuted; setIsMuted(!isMuted); } }} className="p-1.5 text-neutral-400 hover:text-white" title={isMuted ? "Réactiver le son" : "Couper le son"}>
+                        {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                      </button>
                     </div>
-
-                    <button
-                      onClick={() => {
-                        if (audioRef.current) {
-                          audioRef.current.muted = !isMuted;
-                          setIsMuted(!isMuted);
-                        }
-                      }}
-                      className="p-1.5 text-neutral-400 hover:text-white transition-colors"
-                      title={isMuted ? "Réactiver le son" : "Couper le son"}
-                    >
-                      {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                    </button>
                   </div>
-                </div>
-
-                {/* Badges de Confiance & Réassurance */}
-                <div className="grid grid-cols-2 gap-3 text-left">
-                  <div className="flex items-center gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/40 p-3">
-                    <Zap className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="text-[11px] text-neutral-300 font-medium">Accès immédiat 24/7</span>
+                ) : (
+                  <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 p-4 text-xs text-neutral-400">
+                    Aucun extrait audio n’est disponible pour ce livre pour le moment.
                   </div>
-                  <div className="flex items-center gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/40 p-3">
-                    <Download className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="text-[11px] text-neutral-300 font-medium">Téléchargement MP3 libre</span>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/40 p-3">
-                    <Smartphone className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="text-[11px] text-neutral-300 font-medium">Compatible tout mobile</span>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/40 p-3">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="text-[11px] text-neutral-300 font-medium">Support WhatsApp 7j/7</span>
-                  </div>
-                </div>
-              </div>
+                )}
 
               {/* RIGHT COLUMN: SALES COPY & CONVERSION CTAs (lg:col-span-7) */}
               <div className="lg:col-span-7 flex flex-col">
@@ -635,24 +568,9 @@ ${productUrl}`;
                     </div>
                   )}
 
-                  {/* ======================================================= */}
-                  {/* GRAND CTA « COMMANDER SUR WHATSAPP »                     */}
-                  {/* ======================================================= */}
-                  <div className="mt-6 flex flex-col gap-2.5">
-                    <button
-                      onClick={handleOrderWhatsApp}
-                      className="group relative flex w-full items-center justify-center gap-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 px-6 py-4.5 text-base sm:text-lg font-extrabold text-white shadow-xl shadow-emerald-950/60 transition-all transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-                    >
-                      <MessageCircle className="h-6 w-6 stroke-[2.4] fill-white/20 group-hover:scale-110 transition-transform" />
-                      <span>Commander sur WhatsApp</span>
-                      <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-                    </button>
-
-
-                  </div>
-
-
                 </div>
+
+                {/* Key Points Summary Teaser */}                </div>
 
                 {/* Key Points Summary Teaser */}
                 <div className="mt-8 rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6">
