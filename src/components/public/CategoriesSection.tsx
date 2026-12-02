@@ -11,7 +11,7 @@ const categoryVisuals = [
 ];
 
 const fallbackImages = [
-  'https://images.unsplash.com/photo-149 книг?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=85',
   'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85',
 ];
 
