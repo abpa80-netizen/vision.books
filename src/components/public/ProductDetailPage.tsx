@@ -445,6 +445,8 @@ ${productUrl}`;
                   </div>
                 )}
 
+              </div>
+
               {/* RIGHT COLUMN: SALES COPY & CONVERSION CTAs (lg:col-span-7) */}
               <div className="lg:col-span-7 flex flex-col">
                 {/* Category & Rating Bar */}
