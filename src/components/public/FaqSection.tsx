@@ -44,7 +44,7 @@ export const FaqSection: React.FC = () => {
   };
 
   return (
-    <section id="faq" className="border-b border-neutral-800 bg-neutral-950 py-20">
+    <section id="faq" className="border-b border-neutral-800 bg-neutral-950 py-12 sm:py-14">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400">
@@ -59,7 +59,7 @@ export const FaqSection: React.FC = () => {
           </p>
         </div>
 
-        <div className="mt-12 space-y-4">
+        <div className="mt-8 space-y-3">
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
@@ -70,7 +70,7 @@ export const FaqSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggle(idx)}
-                  className="flex w-full items-center justify-between p-5 sm:p-6 text-left"
+                  className="flex w-full items-center justify-between p-4 sm:p-5 text-left"
                 >
                   <span className="font-display text-sm sm:text-base font-semibold text-white pr-4">
                     {item.question}
@@ -85,7 +85,7 @@ export const FaqSection: React.FC = () => {
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-neutral-800/60 px-5 pb-5 pt-3 sm:px-6 sm:pb-6 text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                  <div className="border-t border-neutral-800/60 px-4 pb-4 pt-3 sm:px-5 sm:pb-5 text-xs sm:text-sm text-neutral-300 leading-relaxed">
                     {item.answer}
                   </div>
                 )}
@@ -94,7 +94,7 @@ export const FaqSection: React.FC = () => {
           })}
         </div>
 
-        <div className="mt-10 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6 text-center sm:flex sm:items-center sm:justify-between sm:text-left">
+        <div className="mt-8 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5 text-center sm:flex sm:items-center sm:justify-between sm:text-left">
           <div>
             <h4 className="font-display text-sm font-bold text-white">
               Vous avez une question spécifique ?
