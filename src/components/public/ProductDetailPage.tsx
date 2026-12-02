@@ -77,7 +77,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Audio source URL
-  const audioSrc = product?.audio_url || product?.audioPreviewUrl || 'https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg';
+  const audioSrc = product?.audio_url || product?.audioPreviewUrl || '';
 
   useEffect(() => {
     // Reset audio state when product changes
@@ -97,6 +97,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   }, [product?.id, product?.slug]);
 
   const togglePlayAudio = () => {
+    if (!audioSrc) {
+      showToast('Aucun extrait audio n’est disponible pour ce livre pour le moment.', 'info');
+      return;
+    }
     if (!audioRef.current) return;
     if (isPlaying) {
       audioRef.current.pause();
@@ -379,8 +383,8 @@ ${productUrl}`;
                     )}
                   </div>
 
-                  {/* Play trigger overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-[2px]">
+                  {/* Play trigger overlay — only when a real preview exists */}
+                  {audioSrc && <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-[2px]">
                     <button
                       onClick={togglePlayAudio}
                       className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-500 text-neutral-950 shadow-2xl transition-transform hover:scale-110 active:scale-95"
@@ -392,7 +396,7 @@ ${productUrl}`;
                         <Play className="h-7 w-7 fill-neutral-950 ml-1" />
                       )}
                     </button>
-                  </div>
+                  </div>}
 
                   {/* Bottom cover pill */}
                   <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-neutral-200">
@@ -527,15 +531,7 @@ ${productUrl}`;
                   )}
 
                   {/* Rating Score */}
-                  <div className="flex items-center gap-1.5 text-xs text-neutral-300">
-                    <div className="flex text-amber-400">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                      ))}
-                    </div>
-                    <span className="font-bold text-white">4.9 / 5</span>
-                    <span className="text-neutral-500">(+240 avis vérifiés)</span>
-                  </div>
+
                 </div>
 
                 {/* Grand Titre */}
@@ -652,30 +648,10 @@ ${productUrl}`;
                       <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
                     </button>
 
-                    <div className="flex items-center justify-center gap-3 text-[11px] text-neutral-400 text-center">
-                      <span className="flex items-center gap-1">
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        Réponse en moins de 5 min
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        Accès & téléchargement immédiats
-                      </span>
-                    </div>
+
                   </div>
 
-                  {/* Moyens de paiement acceptés */}
-                  <div className="mt-5 border-t border-neutral-800/80 pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400">
-                    <span className="font-semibold text-neutral-300">Paiements acceptés :</span>
-                    <span className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-neutral-400">
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">WhatsApp Direct</span>
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">Wave</span>
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">Orange Money</span>
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">Carte Bancaire</span>
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">Virement</span>
-                    </span>
-                  </div>
+
                 </div>
 
                 {/* Key Points Summary Teaser */}
@@ -985,13 +961,7 @@ ${productUrl}`;
                       </div>
                     </div>
 
-                    <button
-                      onClick={handleOrderWhatsApp}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3.5 px-4 text-xs font-bold text-white shadow-lg shadow-emerald-950/40 transition-colors"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      <span>Commander sur WhatsApp</span>
-                    </button>
+
                   </div>
                 </div>
 
@@ -1004,13 +974,7 @@ ${productUrl}`;
                   <p className="mt-1 text-[11px] text-neutral-400 leading-relaxed">
                     Notre équipe VISION BOOKS est à votre écoute directe sur WhatsApp pour répondre à vos questions et vous guider.
                   </p>
-                  <button
-                    onClick={handleOrderWhatsApp}
-                    className="mt-3 text-xs font-semibold text-amber-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    <span>Poser une question</span>
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
+
                 </div>
               </div>
             </div>
@@ -1139,7 +1103,7 @@ ${productUrl}`;
       {/* ================================================================ */}
       {/* MOBILE STICKY CTA BAR (Optimized Conversion on Mobile Devices)     */}
       {/* ================================================================ */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-800 bg-neutral-950/95 p-3 backdrop-blur-md flex items-center justify-between gap-3 shadow-2xl">
+      <div className="hidden sm:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-800 bg-neutral-950/95 p-3 backdrop-blur-md flex items-center justify-between gap-3 shadow-2xl">
         <div className="flex flex-col">
           <span className="font-mono text-lg font-extrabold text-amber-400">
             {currentPrice.toFixed(2)} €
