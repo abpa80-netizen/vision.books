@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 
 const categoryVisuals = [
   { match: /entre|business|management|lead|entrepreneur/i, image: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85' },
-  { match: /finance|invest|argent|bourse|économie/i, image: 'https://images.unsplash.com/photo-146 A?auto=format&fit=crop&w=900&q=85' },
+  { match: /finance|invest|argent|bourse|économie/i, image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=85' },
   { match: /développement|personnel|motivation|mindset|psych/i, image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85' },
   { match: /marketing|vente|communication|digital/i, image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=85' },
   { match: /tech|innovation|ia|science/i, image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=85' },
@@ -12,7 +12,7 @@ const categoryVisuals = [
 
 const fallbackImages = [
   'https://images.unsplash.com/photo-149 книг?auto=format&fit=crop&w=900&q=85',
-  'https://images.unsplash.com/photo-1455390582262-044c1b0f8b?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85',
 ];
 
 export const CategoriesSection: React.FC = () => {
