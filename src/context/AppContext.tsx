@@ -216,7 +216,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const unsubSettings = subscribeSettings((map) => {
       setSettings((prev) => ({ ...prev, ...map }));
-    });
+    }, isAdmin);
 
     const unsubVip = subscribeVipPack((vip) => {
       setVipPack(vip || null);
