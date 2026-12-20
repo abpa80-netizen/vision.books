@@ -54,12 +54,12 @@ export const LeadMagnetHomeSection: React.FC = () => {
   };
 
   return (
-    <section id="ressource-gratuite" className="relative overflow-hidden border-b border-neutral-800 bg-gradient-to-b from-neutral-950 via-neutral-900/60 to-neutral-950 py-20">
+    <section id="ressource-gratuite" className="relative overflow-hidden border-b border-neutral-800 bg-gradient-to-b from-neutral-950 via-neutral-900/60 to-neutral-950 py-12 sm:py-14">
       {/* Glow highlight */}
       <div className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl" />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-3xl border border-amber-500/30 bg-neutral-900/80 p-8 shadow-2xl backdrop-blur-md sm:p-12 lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center">
+        <div className="overflow-hidden rounded-3xl border border-amber-500/30 bg-neutral-900/80 p-5 sm:p-8 shadow-2xl backdrop-blur-md lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center">
           {/* Left Description */}
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-400">
@@ -76,7 +76,7 @@ export const LeadMagnetHomeSection: React.FC = () => {
                 'Téléchargez immédiatement notre dossier stratégique pour condenser les meilleures pratiques des leaders d\'affaires et multiplier vos résultats.'}
             </p>
 
-            <div className="mt-6 space-y-2.5">
+            <div className="mt-4 space-y-2">
               <div className="flex items-center gap-2.5 text-xs text-neutral-300">
                 <CheckCircle className="h-4 w-4 shrink-0 text-amber-400" />
                 <span>Format synthétique PDF & check-lists immédiatement applicables</span>
@@ -91,7 +91,7 @@ export const LeadMagnetHomeSection: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-6">
+            <div className="mt-4">
               <button
                 type="button"
                 onClick={() => navigateTo(`/lead-magnet/${activeMagnet.slug}`)}
@@ -104,8 +104,8 @@ export const LeadMagnetHomeSection: React.FC = () => {
           </div>
 
           {/* Right Form Card */}
-          <div className="mt-8 lg:col-span-5 lg:mt-0">
-            <div className="rounded-2xl border border-neutral-800 bg-neutral-950/90 p-6 sm:p-8 shadow-xl">
+          <div className="mt-6 lg:col-span-5 lg:mt-0">
+            <div className="rounded-2xl border border-neutral-800 bg-neutral-950/90 p-5 sm:p-6 shadow-xl">
               {downloadReady ? (
                 <div className="text-center py-4 space-y-4">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">

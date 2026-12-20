@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, Image as ImageIcon, X, RefreshCw, Link as LinkIcon, Check, AlertCircle } from 'lucide-react';
-import { api } from '../../services/api';
+import { uploadAdminFile } from '../../services/firebaseStorage';
 
 interface ImageUploaderProps {
   value: string;
@@ -56,18 +56,11 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     setIsUploading(true);
 
     try {
-      const result = await api.uploadFile(file);
-      onChange(result.url);
+      const url = await uploadAdminFile(file, 'images');
+      onChange(url);
     } catch (err: any) {
       console.error('Image upload failed:', err);
-      // Fallback: load as local base64 so user can continue without blocking
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          onChange(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+      setErrorMessage(err?.message || 'Échec du téléversement. Vérifiez votre connexion et vos droits administrateur.');
     } finally {
       setIsUploading(false);
     }
@@ -117,7 +110,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/jpg,image/svg+xml"
+        accept="image/png,image/jpeg,image/webp"
         onChange={handleFileChange}
         className="hidden"
       />

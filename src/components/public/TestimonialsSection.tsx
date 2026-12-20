@@ -10,7 +10,7 @@ export const TestimonialsSection: React.FC = () => {
   if (activeTestimonials.length === 0) return null;
 
   return (
-    <section id="temoignages" className="border-b border-neutral-800 bg-neutral-900/30 py-20">
+    <section id="temoignages" className="border-b border-neutral-800 bg-neutral-900/30 py-12 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400">
@@ -26,7 +26,7 @@ export const TestimonialsSection: React.FC = () => {
         </div>
 
         {/* Testimonials Grid */}
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {activeTestimonials.map((item) => {
             const stars = item.rating ?? 5;
             const avatar = item.avatar_url || item.avatarUrl;
@@ -35,7 +35,7 @@ export const TestimonialsSection: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-neutral-800 bg-neutral-950 p-6 shadow-sm hover:border-neutral-700 transition-colors"
+                className="flex flex-col justify-between rounded-2xl border border-neutral-800 bg-neutral-950 p-5 shadow-sm hover:border-neutral-700 transition-colors"
               >
                 <div>
                   {/* Rating stars & Quote icon */}
@@ -55,7 +55,7 @@ export const TestimonialsSection: React.FC = () => {
                     <Quote className="h-4 w-4 text-neutral-700" />
                   </div>
 
-                  <p className="mt-4 text-xs leading-relaxed text-neutral-300 italic">
+                  <p className="mt-3 text-xs leading-relaxed text-neutral-300 italic">
                     "{item.content}"
                   </p>
 
@@ -67,7 +67,7 @@ export const TestimonialsSection: React.FC = () => {
                 </div>
 
                 {/* Author info */}
-                <div className="mt-6 flex items-center gap-3 border-t border-neutral-850 pt-4">
+                <div className="mt-4 flex items-center gap-3 border-t border-neutral-850 pt-4">
                   {avatar ? (
                     <img
                       src={avatar}

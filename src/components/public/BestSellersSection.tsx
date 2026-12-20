@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { ProductCard } from './ProductCard';
 
 export const BestSellersSection: React.FC = () => {
-  const { products, categories, setActivePreviewProduct } = useApp();
+  const { products, categories, setActivePreviewProduct, navigateTo } = useApp();
 
   // Filter only active bestsellers
   const bestSellers = products.filter(
@@ -19,7 +19,7 @@ export const BestSellersSection: React.FC = () => {
   if (bestSellers.length === 0) return null;
 
   return (
-    <section id="bestsellers" className="border-b border-neutral-800 bg-neutral-950 py-20">
+    <section id="bestsellers" className="border-b border-neutral-800 bg-neutral-950 py-12 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
@@ -46,7 +46,7 @@ export const BestSellersSection: React.FC = () => {
 
         {/* Best sellers grid (2 per row on mobile, 3 per row on desktop) */}
         <div className="mt-8 sm:mt-12 grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-          {bestSellers.map((book) => (
+          {bestSellers.slice(0, 6).map((book) => (
             <ProductCard
               key={book.id}
               product={book}
@@ -55,6 +55,19 @@ export const BestSellersSection: React.FC = () => {
             />
           ))}
         </div>
+
+        {bestSellers.length > 6 && (
+          <div className="mt-7 flex justify-center">
+            <button
+              type="button"
+              onClick={() => navigateTo('/best-sellers')}
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-neutral-950 transition-colors hover:bg-amber-400"
+            >
+              Découvrir tous les Best-Sellers
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

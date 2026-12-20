@@ -286,6 +286,26 @@ export const api = {
     whatsapp: string;
     lead_magnet_id?: string | null;
     lead_magnet_title?: string;
+    lead_magnet_context?: {
+      title?: string;
+      description?: string;
+      benefits?: string[] | string;
+      topic?: string;
+      target_audience?: string;
+    } | null;
+    products_context?: Array<{
+      id: string;
+      title: string;
+      author: string;
+      slug: string;
+      category: string;
+      normal_price: number;
+      sale_price: number | null;
+      short_description: string;
+      product_url: string;
+      is_best_seller: boolean;
+    }>;
+    whatsapp_number?: string;
     lead_id?: string;
     step?: 'J1' | 'J2' | 'J3' | 'all';
   }): Promise<{

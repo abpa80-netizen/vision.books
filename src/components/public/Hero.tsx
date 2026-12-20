@@ -10,7 +10,7 @@ export const Hero: React.FC = () => {
     products[0];
 
   return (
-    <section className="relative overflow-hidden border-b border-neutral-800 bg-neutral-950 py-16 lg:py-24">
+    <section className="relative overflow-hidden border-b border-neutral-800 bg-neutral-950 py-12 sm:py-16 lg:py-24">
       {/* Subtle radial ambient glow */}
       <div
         className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[700px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl"
@@ -18,48 +18,24 @@ export const Hero: React.FC = () => {
       />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-16">
           {/* Text Left Column */}
           <div className="lg:col-span-7">
             {/* Clean unboxed kicker */}
             <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
-              <span>Bibliothèque Audio Haute Définition</span>
-              <span aria-hidden="true" className="text-neutral-600">·</span>
-              <span>Édition 2026</span>
+              <span>Bibliothèque de livres audio</span>
             </div>
 
             <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl text-balance">
               L'excellence audio pour les esprits qui bâtissent le futur.
             </h1>
 
-            <p className="mt-6 text-lg leading-relaxed text-neutral-300">
+            <p className="mt-4 text-base leading-relaxed sm:mt-6 sm:text-lg text-neutral-300">
               <strong className="text-white font-semibold">VISION BOOKS</strong> transforme le temps perdu de vos trajets et séances de sport en levier de croissance stratégique. Accédez aux synthèses et livres audio les plus percutants en Business, Finance, Mindset et Investissement, enregistrés par des voix de studio d'élite.
             </p>
 
-            {/* Quick Proof Metrics adjacent to hero claims */}
-            <div className="mt-8 grid grid-cols-3 gap-6 border-y border-neutral-800 py-6">
-              <div>
-                <div className="font-display text-2xl font-bold tabular-nums text-white lg:text-3xl">
-                  250+
-                </div>
-                <div className="mt-1 text-xs text-neutral-400">Heures d'écoute studio</div>
-              </div>
-              <div>
-                <div className="font-display text-2xl font-bold tabular-nums text-white lg:text-3xl">
-                  98.4%
-                </div>
-                <div className="mt-1 text-xs text-neutral-400">Taux de satisfaction</div>
-              </div>
-              <div>
-                <div className="font-display text-2xl font-bold tabular-nums text-white lg:text-3xl">
-                  100%
-                </div>
-                <div className="mt-1 text-xs text-neutral-400">Synthèses actionnables</div>
-              </div>
-            </div>
-
             {/* CTAs */}
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8 sm:gap-4">
               <a
                 href="#bestsellers"
                 className="flex items-center gap-2.5 rounded-lg bg-amber-500 px-6 py-3.5 text-sm font-semibold text-neutral-950 transition-all hover:bg-amber-400 hover:shadow-lg active:scale-95"
@@ -82,7 +58,7 @@ export const Hero: React.FC = () => {
             {/* Guarantee note */}
             <div className="mt-4 flex items-center gap-2 text-xs text-neutral-400">
               <Shield className="h-3.5 w-3.5 text-amber-500" />
-              <span>Qualité audio masterisée sans compression destructive. Écoute hors-ligne garantie.</span>
+              <span>Des livres audio et des idées pratiques pour apprendre à votre rythme.</span>
             </div>
           </div>
 

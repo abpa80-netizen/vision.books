@@ -77,7 +77,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Audio source URL
-  const audioSrc = product?.audio_url || product?.audioPreviewUrl || 'https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg';
+  const audioSrc = product?.audio_url || product?.audioPreviewUrl || '';
 
   useEffect(() => {
     // Reset audio state when product changes
@@ -97,6 +97,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   }, [product?.id, product?.slug]);
 
   const togglePlayAudio = () => {
+    if (!audioSrc) {
+      showToast('Aucun extrait audio n’est disponible pour ce livre pour le moment.', 'info');
+      return;
+    }
     if (!audioRef.current) return;
     if (isPlaying) {
       audioRef.current.pause();
@@ -379,8 +383,8 @@ ${productUrl}`;
                     )}
                   </div>
 
-                  {/* Play trigger overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-[2px]">
+                  {/* Play trigger overlay — only when a real preview exists */}
+                  {audioSrc && <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-[2px]">
                     <button
                       onClick={togglePlayAudio}
                       className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-500 text-neutral-950 shadow-2xl transition-transform hover:scale-110 active:scale-95"
@@ -392,7 +396,7 @@ ${productUrl}`;
                         <Play className="h-7 w-7 fill-neutral-950 ml-1" />
                       )}
                     </button>
-                  </div>
+                  </div>}
 
                   {/* Bottom cover pill */}
                   <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-neutral-200">
@@ -415,97 +419,32 @@ ${productUrl}`;
                   </div>
                 </div>
 
-                {/* Lecteur Audio Interactif Intégré */}
-                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-5 shadow-xl">
-                  <div className="flex items-center justify-between">
+                {audioSrc ? (
+                  <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-5 shadow-xl">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                        <Headphones className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white">Extrait Audio Disponible</div>
-                        <div className="text-[10px] text-neutral-400">Mastering studio HD • Écoute immédiate</div>
-                      </div>
+                      <Headphones className="h-4 w-4 text-amber-400" />
+                      <div className="text-xs font-bold text-white">Écouter un extrait</div>
                     </div>
-                    <span className="font-mono text-xs text-amber-400 font-semibold tabular-nums">
-                      {formatTime(currentTime)} / {formatTime(duration)}
-                    </span>
-                  </div>
-
-                  {/* Progress scrubber */}
-                  <div className="mt-4">
-                    <input
-                      type="range"
-                      min={0}
-                      max={duration || 120}
-                      value={currentTime}
-                      onChange={handleSeek}
-                      className="w-full accent-amber-500 h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
-                    />
-                  </div>
-
-                  {/* Player controls */}
-                  <div className="mt-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={togglePlayAudio}
-                        className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-neutral-950 transition-all hover:bg-amber-400 active:scale-95 shadow-sm"
-                      >
-                        {isPlaying ? (
-                          <>
-                            <Pause className="h-3.5 w-3.5 fill-current" />
-                            <span>Pause</span>
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                            <span>Écouter l'extrait</span>
-                          </>
-                        )}
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <span className="font-mono text-xs text-amber-400 tabular-nums">{formatTime(currentTime)} / {formatTime(duration)}</span>
+                      <input type="range" min={0} max={duration || 120} value={currentTime} onChange={handleSeek} className="w-full accent-amber-500 h-1.5 bg-neutral-800 rounded-lg cursor-pointer" />
+                    </div>
+                    <div className="mt-3 flex items-center justify-between">
+                      <button onClick={togglePlayAudio} className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-neutral-950">
+                        {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        {isPlaying ? 'Pause' : "Écouter l’extrait"}
                       </button>
-
-                      {isPlaying && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
-                          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-                          <span>Lecture en cours</span>
-                        </span>
-                      )}
+                      <button onClick={() => { if (audioRef.current) { audioRef.current.muted = !isMuted; setIsMuted(!isMuted); } }} className="p-1.5 text-neutral-400 hover:text-white" title={isMuted ? "Réactiver le son" : "Couper le son"}>
+                        {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                      </button>
                     </div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 p-4 text-xs text-neutral-400">
+                    Aucun extrait audio n’est disponible pour ce livre pour le moment.
+                  </div>
+                )}
 
-                    <button
-                      onClick={() => {
-                        if (audioRef.current) {
-                          audioRef.current.muted = !isMuted;
-                          setIsMuted(!isMuted);
-                        }
-                      }}
-                      className="p-1.5 text-neutral-400 hover:text-white transition-colors"
-                      title={isMuted ? "Réactiver le son" : "Couper le son"}
-                    >
-                      {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Badges de Confiance & Réassurance */}
-                <div className="grid grid-cols-2 gap-3 text-left">
-                  <div className="flex items-center gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/40 p-3">
-                    <Zap className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="text-[11px] text-neutral-300 font-medium">Accès immédiat 24/7</span>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/40 p-3">
-                    <Download className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="text-[11px] text-neutral-300 font-medium">Téléchargement MP3 libre</span>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/40 p-3">
-                    <Smartphone className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="text-[11px] text-neutral-300 font-medium">Compatible tout mobile</span>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/40 p-3">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="text-[11px] text-neutral-300 font-medium">Support WhatsApp 7j/7</span>
-                  </div>
-                </div>
               </div>
 
               {/* RIGHT COLUMN: SALES COPY & CONVERSION CTAs (lg:col-span-7) */}
@@ -527,15 +466,7 @@ ${productUrl}`;
                   )}
 
                   {/* Rating Score */}
-                  <div className="flex items-center gap-1.5 text-xs text-neutral-300">
-                    <div className="flex text-amber-400">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                      ))}
-                    </div>
-                    <span className="font-bold text-white">4.9 / 5</span>
-                    <span className="text-neutral-500">(+240 avis vérifiés)</span>
-                  </div>
+
                 </div>
 
                 {/* Grand Titre */}
@@ -639,43 +570,6 @@ ${productUrl}`;
                     </div>
                   )}
 
-                  {/* ======================================================= */}
-                  {/* GRAND CTA « COMMANDER SUR WHATSAPP »                     */}
-                  {/* ======================================================= */}
-                  <div className="mt-6 flex flex-col gap-2.5">
-                    <button
-                      onClick={handleOrderWhatsApp}
-                      className="group relative flex w-full items-center justify-center gap-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 px-6 py-4.5 text-base sm:text-lg font-extrabold text-white shadow-xl shadow-emerald-950/60 transition-all transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-                    >
-                      <MessageCircle className="h-6 w-6 stroke-[2.4] fill-white/20 group-hover:scale-110 transition-transform" />
-                      <span>Commander sur WhatsApp</span>
-                      <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-                    </button>
-
-                    <div className="flex items-center justify-center gap-3 text-[11px] text-neutral-400 text-center">
-                      <span className="flex items-center gap-1">
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        Réponse en moins de 5 min
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        Accès & téléchargement immédiats
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Moyens de paiement acceptés */}
-                  <div className="mt-5 border-t border-neutral-800/80 pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400">
-                    <span className="font-semibold text-neutral-300">Paiements acceptés :</span>
-                    <span className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-neutral-400">
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">WhatsApp Direct</span>
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">Wave</span>
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">Orange Money</span>
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">Carte Bancaire</span>
-                      <span className="rounded bg-neutral-800 px-2 py-0.5">Virement</span>
-                    </span>
-                  </div>
                 </div>
 
                 {/* Key Points Summary Teaser */}
@@ -939,27 +833,7 @@ ${productUrl}`;
 
                     <div className="py-2.5 flex items-center justify-between">
                       <span className="text-neutral-400">Format :</span>
-                      <span className="font-semibold text-white">Livre Audio Numérique (MP3)</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Débit audio :</span>
-                      <span className="font-semibold text-white">320 kbps Haute Définition</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Langue :</span>
-                      <span className="font-semibold text-white">Français (Intégral)</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Protection :</span>
-                      <span className="font-semibold text-emerald-400">Sans DRM (Usage libre)</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Disponibilité :</span>
-                      <span className="font-semibold text-emerald-400">Immédiate après validation</span>
+                      <span className="font-semibold text-white">{formatInfo.label}</span>
                     </div>
                   </div>
 
@@ -985,13 +859,7 @@ ${productUrl}`;
                       </div>
                     </div>
 
-                    <button
-                      onClick={handleOrderWhatsApp}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3.5 px-4 text-xs font-bold text-white shadow-lg shadow-emerald-950/40 transition-colors"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      <span>Commander sur WhatsApp</span>
-                    </button>
+
                   </div>
                 </div>
 
@@ -1004,13 +872,7 @@ ${productUrl}`;
                   <p className="mt-1 text-[11px] text-neutral-400 leading-relaxed">
                     Notre équipe VISION BOOKS est à votre écoute directe sur WhatsApp pour répondre à vos questions et vous guider.
                   </p>
-                  <button
-                    onClick={handleOrderWhatsApp}
-                    className="mt-3 text-xs font-semibold text-amber-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    <span>Poser une question</span>
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
+
                 </div>
               </div>
             </div>
@@ -1071,22 +933,9 @@ ${productUrl}`;
                 </button>
               </div>
 
-              <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-neutral-400">
-                <span className="flex items-center gap-1">
-                  <Check className="h-3 w-3 text-emerald-400" />
-                  Téléchargement direct
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Check className="h-3 w-3 text-emerald-400" />
-                  Bonus inclus offert
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Check className="h-3 w-3 text-emerald-400" />
-                  Paiement sécurisé
-                </span>
-              </div>
+              {product.bonus && (
+                <p className="mt-4 text-xs text-neutral-400">Un bonus est inclus avec cette offre.</p>
+              )}
             </div>
           </div>
         </section>
@@ -1135,30 +984,6 @@ ${productUrl}`;
           </section>
         )}
       </main>
-
-      {/* ================================================================ */}
-      {/* MOBILE STICKY CTA BAR (Optimized Conversion on Mobile Devices)     */}
-      {/* ================================================================ */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-800 bg-neutral-950/95 p-3 backdrop-blur-md flex items-center justify-between gap-3 shadow-2xl">
-        <div className="flex flex-col">
-          <span className="font-mono text-lg font-extrabold text-amber-400">
-            {currentPrice.toFixed(2)} €
-          </span>
-          {hasPromo && (
-            <span className="font-mono text-[10px] text-neutral-500 line-through">
-              {regularPrice.toFixed(2)} €
-            </span>
-          )}
-        </div>
-
-        <button
-          onClick={handleOrderWhatsApp}
-          className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-md active:scale-95 transition-transform"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span>Commander sur WhatsApp</span>
-        </button>
-      </div>
 
       <Footer />
       <AudioPreviewModal />

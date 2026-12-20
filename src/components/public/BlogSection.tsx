@@ -10,7 +10,7 @@ export const BlogSection: React.FC = () => {
   if (publishedPosts.length === 0) return null;
 
   return (
-    <section id="blog" className="border-b border-neutral-800 bg-neutral-950 py-20">
+    <section id="blog" className="border-b border-neutral-800 bg-neutral-950 py-12 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
@@ -36,11 +36,11 @@ export const BlogSection: React.FC = () => {
         </div>
 
         {/* Blog Posts Grid */}
-        <div className="mt-12 grid gap-8 md:grid-cols-3">
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
           {publishedPosts.map((post) => (
             <article
               key={post.id}
-              className="group flex flex-col justify-between rounded-2xl border border-neutral-800/80 bg-neutral-900/40 p-6 transition-all duration-200 hover:border-neutral-700 hover:bg-neutral-900/80 cursor-pointer"
+              className="group flex flex-col justify-between rounded-2xl border border-neutral-800/80 bg-neutral-900/40 p-5 transition-all duration-200 hover:border-neutral-700 hover:bg-neutral-900/80 cursor-pointer"
               onClick={() => navigateTo(`/blog/${post.slug || post.id}`)}
             >
               <div>
@@ -56,16 +56,16 @@ export const BlogSection: React.FC = () => {
                   </div>
                 </div>
 
-                <h3 className="mt-4 font-display text-lg font-bold text-white transition-colors group-hover:text-amber-400 line-clamp-2">
+                <h3 className="mt-3 font-display text-lg font-bold text-white transition-colors group-hover:text-amber-400 line-clamp-2">
                   {post.title}
                 </h3>
 
-                <p className="mt-3 text-xs leading-relaxed text-neutral-300 line-clamp-3">
+                <p className="mt-2 text-xs leading-relaxed text-neutral-300 line-clamp-3">
                   {post.excerpt}
                 </p>
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-neutral-800/80 pt-4">
+              <div className="mt-4 flex items-center justify-between border-t border-neutral-800/80 pt-4">
                 <div className="flex items-center gap-2 text-xs text-neutral-400">
                   <User className="h-3.5 w-3.5 text-neutral-500" />
                   <span>{post.author}</span>
