@@ -20,13 +20,53 @@ const fallbackImage = 'https://images.unsplash.com/photo-1507842217343-583bb7270
 export const CategoriesSection: React.FC = () => {
   const { categories, products, navigateTo } = useApp();
   const railRef = React.useRef<HTMLDivElement>(null);
-  const activeCategories = categories.filter((c) => c.is_active);
+  const [isPaused, setIsPaused] = React.useState(false);
+
+  // Priorité éditoriale : besoins financiers et professionnels avant les thèmes complémentaires.
+  const categoryPriority = [
+    'liberte-financiere-succes',
+    'business-entrepreneuriat',
+    'investissement-trading',
+    'business-en-ligne-marketing',
+    'developpement-personnel',
+    'mindset-motivation',
+    'amour-relation',
+    'spiritualite-bien-etre',
+    'autres',
+  ];
+
+  const activeCategories = categories
+    .filter((c) => c.is_active)
+    .sort((a, b) => {
+      const aIndex = categoryPriority.indexOf(a.slug);
+      const bIndex = categoryPriority.indexOf(b.slug);
+      return (aIndex === -1 ? categoryPriority.length : aIndex)
+        - (bIndex === -1 ? categoryPriority.length : bIndex);
+    });
 
   const getProductCount = (categorySlug: string, categoryId: string) =>
     products.filter((p) => p.is_active && (p.category === categorySlug || p.category === categoryId || p.categoryId === categoryId)).length;
 
   const getImage = (name: string, description: string) =>
     categoryVisuals.find((item) => item.match.test(name) || item.match.test(description))?.image || fallbackImage;
+
+  React.useEffect(() => {
+    if (isPaused || activeCategories.length < 2) return;
+
+    const timer = window.setInterval(() => {
+      const rail = railRef.current;
+      if (!rail) return;
+
+      const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
+      if (atEnd) {
+        rail.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        rail.scrollBy({ left: 316, behavior: 'smooth' });
+      }
+    }, 4200);
+
+    return () => window.clearInterval(timer);
+  }, [isPaused, activeCategories.length]);
 
   if (activeCategories.length === 0) return null;
 
@@ -45,7 +85,19 @@ export const CategoriesSection: React.FC = () => {
           </div>
         </div>
 
-        <div ref={railRef} className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 [scrollbar-width:thin] [scrollbar-color:#a16207_transparent]">
+        <div
+          ref={railRef}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onFocusCapture={() => setIsPaused(true)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsPaused(false);
+          }}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setIsPaused(false)}
+          onTouchCancel={() => setIsPaused(false)}
+          className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 [scrollbar-width:thin] [scrollbar-color:#a16207_transparent]"
+        >
           {activeCategories.map((cat, index) => {
             const count = getProductCount(cat.slug, cat.id);
             return (
