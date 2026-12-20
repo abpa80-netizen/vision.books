@@ -54,14 +54,31 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 5. Leads collection (Confidentiality: Public can create, only admin can read/manage)
+    // 5. Leads collection (Confidentiality: Public can create minimal requests, only admin can read/manage)
     match /leads/{leadId} {
-      allow create: if (request.resource.data.first_name is string &&
-                       request.resource.data.first_name.size() > 0 &&
-                       request.resource.data.first_name.size() <= 128 &&
-                       request.resource.data.whatsapp is string &&
-                       request.resource.data.whatsapp.size() >= 8 &&
-                       request.resource.data.whatsapp.size() <= 64) || isAdmin();
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'id', 'first_name', 'whatsapp', 'lead_magnet_id', 'lead_magnet_title',
+          'source', 'created_at', 'date', 'time', 'status', 'name', 'phone',
+          'createdAt', 'followup_j1', 'followup_j2', 'followup_j3',
+          'followup_generated_at', 'followup_updated_at',
+          'followup_status_j1', 'followup_status_j2', 'followup_status_j3'
+        ]) &&
+        request.resource.data.first_name is string &&
+        request.resource.data.first_name.size() > 0 &&
+        request.resource.data.first_name.size() <= 80 &&
+        request.resource.data.whatsapp is string &&
+        request.resource.data.whatsapp.size() >= 8 &&
+        request.resource.data.whatsapp.size() <= 32 &&
+        request.resource.data.status == 'nouveau' &&
+        request.resource.data.followup_j1 == '' &&
+        request.resource.data.followup_j2 == '' &&
+        request.resource.data.followup_j3 == '' &&
+        request.resource.data.followup_generated_at == '' &&
+        request.resource.data.followup_updated_at == '' &&
+        request.resource.data.followup_status_j1 == 'a_envoyer' &&
+        request.resource.data.followup_status_j2 == 'a_envoyer' &&
+        request.resource.data.followup_status_j3 == 'a_envoyer';
       allow read, update, delete: if isAdmin();
     }
 
@@ -96,10 +113,30 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 9. Analytics collection
+    // 9. Analytics collection: public clients may submit only bounded event data.
     match /analytics/{eventId} {
-      allow create: if request.resource.data.event_type is string &&
-                       request.resource.data.page is string;
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'id', 'event_type', 'product_id', 'lead_id', 'page',
+          'visitor_id', 'metadata', 'created_at'
+        ]) &&
+        request.resource.data.event_type is string &&
+        request.resource.data.event_type.size() > 0 &&
+        request.resource.data.event_type.size() <= 64 &&
+        request.resource.data.page is string &&
+        request.resource.data.page.size() > 0 &&
+        request.resource.data.page.size() <= 300 &&
+        request.resource.data.metadata is string &&
+        request.resource.data.metadata.size() <= 4000 &&
+        (!('visitor_id' in request.resource.data) ||
+          request.resource.data.visitor_id == null ||
+          (request.resource.data.visitor_id is string && request.resource.data.visitor_id.size() <= 128)) &&
+        (!('product_id' in request.resource.data) ||
+          request.resource.data.product_id == null ||
+          (request.resource.data.product_id is string && request.resource.data.product_id.size() <= 128)) &&
+        (!('lead_id' in request.resource.data) ||
+          request.resource.data.lead_id == null ||
+          (request.resource.data.lead_id is string && request.resource.data.lead_id.size() <= 128));
       allow read, update, delete: if isAdmin();
     }
 
