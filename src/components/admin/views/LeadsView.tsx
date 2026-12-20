@@ -63,7 +63,6 @@ export const LeadsView: React.FC = () => {
     refreshLeads,
     addLead,
     updateLeadData,
-    updateLeadData,
     leadMagnets,
     products,
     showToast,
@@ -805,7 +804,7 @@ export const LeadsView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => lead.is_archived ? handleRestore(lead.id) : setArchiveConfirmId(lead.id)}
-                            className="rounded p-1 text-neutral-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                            className="rounded p-1 text-neutral-500 hover:text-amber-400 hover:bg-amber-500/10 transition-colors cursor-pointer"
                             title={lead.is_archived ? 'Restaurer ce prospect' : 'Archiver ce prospect'}
                           >
                             {lead.is_archived ? <RotateCcw className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
