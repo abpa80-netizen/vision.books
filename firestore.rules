@@ -84,8 +84,15 @@ service cloud.firestore {
     }
 
     // 8. Settings collection
+    // Only storefront configuration is public. Any other setting remains admin-only.
     match /settings/{settingId} {
-      allow read: if true;
+      allow read: if settingId in [
+        'whatsapp_number',
+        'platform_name',
+        'tagline',
+        'support_email',
+        'currency'
+      ] || isAdmin();
       allow write: if isAdmin();
     }
 
