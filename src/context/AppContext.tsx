@@ -13,7 +13,6 @@ import {
   deleteLeadMagnetFromFirestore,
   subscribeLeads,
   getLeadsFromFirestore,
-  createLeadInFirestore,
   updateLeadInFirestore,
   deleteLeadFromFirestore,
   subscribeTestimonials,
@@ -527,8 +526,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw err;
     }
 
-    // Admin-side convenience check. The deterministic Firestore ID below is the
-    // authoritative duplicate guard for public visitors, who cannot read private leads.
+    // Admin-side convenience check. The server is the authoritative duplicate guard.
     const existingDup = leads.find((l) => {
       const lDigits = (l.whatsapp || l.phone || '').replace(/[^0-9]/g, '');
       return lDigits === digits && (l.lead_magnet_id || null) === leadMagnetId;
@@ -543,68 +541,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: true, download_url: downloadUrl, lead: existingDup };
     }
 
-    // 1. Deterministic private ID: same normalized WhatsApp + same Lead Magnet
-    // always targets the same document. Public Firestore rules permit create only,
-    // so a repeat submission cannot overwrite or create a second copy.
-    let stableId = leadData.id;
-    if (!stableId) {
-      if (!globalThis.crypto?.subtle) {
-        throw new Error("La vérification anti-doublon sécurisée n'est pas disponible sur cet appareil. Rechargez la page puis réessayez.");
-      }
-      const dedupeKey = `${digits}|${leadMagnetId || 'no-lead-magnet'}`;
-      const digest = await globalThis.crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(dedupeKey)
-      );
-      const hash = Array.from(new Uint8Array(digest))
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join('');
-      stableId = `lead-${hash}`;
-    }
-    const now = new Date();
-    const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-    const leadPayload: Partial<Lead> = {
-      id: stableId,
-      first_name: firstName,
-      whatsapp,
-      lead_magnet_id: leadMagnetId,
-      lead_magnet_title: leadMagnetTitle,
-      source,
-      created_at: formattedDate,
-      date: formattedDate.split(' ')[0],
-      time: formattedDate.split(' ')[1] || '00:00',
-      status: 'nouveau',
-      name: firstName,
-      phone: whatsapp,
-      createdAt: formattedDate,
-      followup_j1: leadData.followup_j1 || '',
-      followup_j2: leadData.followup_j2 || '',
-      followup_j3: leadData.followup_j3 || '',
-      followup_generated_at: leadData.followup_generated_at || '',
-      followup_updated_at: leadData.followup_updated_at || '',
-      followup_status_j1: leadData.followup_status_j1 || 'a_envoyer',
-      followup_status_j2: leadData.followup_status_j2 || 'a_envoyer',
-      followup_status_j3: leadData.followup_status_j3 || 'a_envoyer',
-    };
-
-    // 2. CRITICAL : Enregistrement Firestore avec attente de confirmation
     let savedLead: Lead;
     try {
-      savedLead = await createLeadInFirestore(leadPayload);
-    } catch (firestoreErr: any) {
-      console.error('[Firestore] Échec critique d\'enregistrement du prospect:', firestoreErr);
-      const firestoreMessage = String(firestoreErr?.message || '');
-      const mayBeDuplicate = firestoreErr?.code === 'permission-denied' ||
-        firestoreMessage.includes('permission-denied') ||
-        firestoreMessage.includes('Missing or insufficient permissions');
-      const userMsg = mayBeDuplicate
-        ? "Cette demande n'a pas pu être enregistrée. Ce numéro a peut-être déjà demandé cette ressource. Si c'est votre première demande, l'équipe doit vérifier les règles d'accès Firestore."
-        : 'Impossible d\'enregistrer le prospect dans Firestore. Vérifiez votre connexion et réessayez.';
+      const response = await fetch('/api/leads/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          first_name: firstName,
+          whatsapp,
+          lead_magnet_id: leadMagnetId,
+          lead_magnet_title: leadMagnetTitle,
+          source,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result?.success !== true || !result?.lead?.id) {
+        throw new Error(typeof result?.error === 'string'
+          ? result.error
+          : "Impossible d'enregistrer votre demande. Veuillez réessayer.");
+      }
+      savedLead = result.lead as Lead;
+    } catch (error: any) {
+      console.error('[Leads API] Échec d’enregistrement du prospect:', error);
+      const userMsg = error?.message || "Impossible d'enregistrer votre demande. Veuillez réessayer.";
       showToast(userMsg, 'error');
       throw new Error(userMsg);
     }
-
 
     // 4. Mise à jour de l'état local
     setLeads((prev) => [savedLead, ...prev.filter((l) => l.id !== savedLead.id)]);
