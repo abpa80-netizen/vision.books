@@ -151,8 +151,10 @@ service cloud.firestore {
 
     // 10. VIP Packs collection
     match /vip_packs/{vipPackId} {
-      allow read: if (resource == null || resource.data.is_active == true) || isAdmin();
-      allow write: if isAdmin();
+      // Public listeners must constrain the query to active packs.
+      allow get: if isAdmin() || (resource != null && resource.data.is_active == true);
+      allow list: if isAdmin() || resource.data.is_active == true;
+      allow create, update, delete: if isAdmin();
     }
   }
 }
