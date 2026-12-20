@@ -511,375 +511,70 @@ ${productUrl}`;
                 )}
 
                 {/* ========================================================= */}
-                {/* PRIX ULTRA VISIBLE & BLOC DE COMMANDE                     */}
-                {/* ========================================================= */}
-                <div className="mt-6 rounded-3xl border-2 border-amber-500/40 bg-gradient-to-br from-neutral-900 via-neutral-900 to-amber-950/20 p-6 sm:p-7 shadow-2xl">
-                  {/* Pricing row */}
-                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 border-b border-neutral-800 pb-5">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                        {hasPromo ? 'Tarif promotionnel de lancement' : 'Tarif standard'}
-                      </div>
-                      <div className="mt-1 flex items-baseline gap-3">
-                        {hasPromo ? (
-                          <>
-                            <span className="font-mono text-4xl sm:text-5xl font-extrabold text-amber-400 tabular-nums">
-                              {currentPrice.toFixed(2)} €
-                            </span>
-                            <span className="font-mono text-xl sm:text-2xl text-neutral-500 line-through tabular-nums">
-                              {regularPrice.toFixed(2)} €
-                            </span>
-                          </>
-                        ) : (
-                          <span className="font-mono text-4xl sm:text-5xl font-extrabold text-white tabular-nums">
-                            {regularPrice.toFixed(2)} €
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {hasPromo && (
-                      <div className="self-start sm:self-center rounded-2xl bg-amber-500/20 border border-amber-500/40 px-3.5 py-1.5 text-right">
-                        <div className="font-bold text-xs text-amber-300">
-                          Économisez {discountAmount} €
-                        </div>
-                        <div className="text-[10px] text-neutral-400">Paiement unique • Sans abonnement</div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Encadré Bonus Offert */}
-                  {product.bonus && (
-                    <div className="mt-5 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-neutral-950 font-bold shadow-md">
-                        <Gift className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-display text-xs font-bold uppercase tracking-wider text-amber-400">
-                            Bonus Spécial Inclus avec votre commande
-                          </span>
-                          <span className="rounded bg-neutral-900 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                            Offert
-                          </span>
-                        </div>
-                        <div className="mt-1 text-xs font-medium text-neutral-200">
-                          {product.bonus}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                </div>
-
-                {/* Key Points Summary Teaser */}
-                <div className="mt-8 rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-500">
-                    <Sparkles className="h-4 w-4" />
-                    <span>Ce que vous allez maîtriser</span>
-                  </div>
-                  <div className="mt-4 space-y-2.5">
-                    {keyPoints.slice(0, 3).map((kp, idx) => (
-                      <div key={idx} className="flex items-start gap-2.5 text-xs text-neutral-200">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                        <span className="leading-snug">{kp}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
             </div>
           </div>
         </section>
 
         {/* ============================================================== */}
-        {/* DETAILED SECTIONS                                              */}
-        {/* ============================================================== */}
-        <section className="mt-8 border-t border-neutral-800 bg-neutral-900/20 py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-              {/* MAIN CONTENT AREA (lg:col-span-8) */}
-              <div className="lg:col-span-8 space-y-12">
-                {/* 1. KEY POINTS */}
-                <div id="key-points" className="rounded-3xl border border-neutral-800 bg-neutral-900/50 p-6 sm:p-8">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Les Points Clés d'Apprentissage</span>
+        {/* INFORMATIONS ESSENTIELLES DU LIVRE */}
+        <section className="border-t border-neutral-800 bg-neutral-900/20 py-12 sm:py-16">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-8">
+            <div id="key-points" className="rounded-3xl border border-neutral-800 bg-neutral-900/50 p-6 sm:p-8">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
+                <CheckCircle2 className="h-4 w-4" />
+                <span>Les bénéfices de ce livre</span>
+              </div>
+              <h2 className="mt-2 font-display text-2xl font-bold text-white">
+                Ce que vous allez apprendre
+              </h2>
+              <p className="mt-2 text-sm text-neutral-400">
+                Des idées concrètes pour mieux comprendre vos finances et passer à l’action.
+              </p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                {keyPoints.slice(0, 6).map((point, index) => (
+                  <div key={index} className="flex items-start gap-3 rounded-xl bg-neutral-950/60 p-4">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                    <p className="text-sm leading-relaxed text-neutral-200">{point}</p>
                   </div>
-                  <h2 className="mt-2 font-display text-2xl font-bold text-white">
-                    Ce que vous allez transformer avec ce livre audio
-                  </h2>
-                  <p className="mt-1 text-xs text-neutral-400">
-                    Des concepts puissants synthétisés pour une application directe dans vos projets.
-                  </p>
+                ))}
+              </div>
+            </div>
 
-                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                    {keyPoints.map((point, index) => (
-                      <div
-                        key={index}
-                        className="flex items-start gap-3 rounded-2xl border border-neutral-800/80 bg-neutral-950/60 p-4 transition-colors hover:border-neutral-700"
-                      >
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 font-mono text-xs font-bold">
-                          {index + 1}
-                        </div>
-                        <p className="text-xs leading-relaxed text-neutral-200">
-                          {point}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 2. DESCRIPTION COMPLETE */}
-                <div id="description" className="rounded-3xl border border-neutral-800 bg-neutral-900/50 p-6 sm:p-8">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
-                    <BookOpen className="h-4 w-4" />
-                    <span>Présentation Intégrale</span>
-                  </div>
-                  <h2 className="mt-2 font-display text-2xl font-bold text-white">
-                    Description Complète du Livre
-                  </h2>
-
-                  <div className="mt-6 space-y-4 text-sm leading-relaxed text-neutral-300">
-                    {product.full_description ? (
-                      product.full_description.split('\n\n').map((paragraph, idx) => (
-                        <p key={idx}>{paragraph}</p>
-                      ))
-                    ) : (
-                      <>
-                        <p>
-                          {product.short_description || product.summary}
-                        </p>
-                        <p>
-                          Dans un environnement où le temps est votre actif le plus précieux, ce livre audio a été conçu pour délivrer l'essence stratégique des meilleures pratiques en matière de leadership, d'investissement et de développement stratégique.
-                        </p>
-                        <p>
-                          Chaque chapitre a été soigneusement édité pour éliminer le superflu et se concentrer exclusivement sur les leviers d'action à fort impact. Écoutez-le lors de vos déplacements, de vos séances de sport ou lors de vos moments de réflexion pour nourrir votre esprit d'idées novatrices.
-                        </p>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* 3. BONUS SECTION */}
-                {product.bonus && (
-                  <div id="bonus" className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-br from-neutral-900 via-neutral-900 to-amber-950/20 p-6 sm:p-8 shadow-xl">
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
-                      <Gift className="h-4 w-4" />
-                      <span>Bonus Exclusif Inclus</span>
-                    </div>
-                    <h2 className="mt-2 font-display text-2xl font-bold text-white">
-                      Un pack complet avec votre bonus offert
-                    </h2>
-                    <p className="mt-2 text-sm text-neutral-300 leading-relaxed">
-                      En commandant ce livre audio aujourd'hui, vous débloquez immédiatement sans surcoût :
-                    </p>
-
-                    <div className="mt-5 flex items-start gap-4 rounded-2xl border border-amber-500/30 bg-neutral-950/80 p-5">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-neutral-950 font-extrabold text-xl shadow-md">
-                        🎁
-                      </div>
-                      <div>
-                        <h3 className="font-display text-base font-bold text-amber-300">
-                          {product.bonus}
-                        </h3>
-                        <p className="mt-1 text-xs text-neutral-300 leading-relaxed">
-                          Document synthétique et fiches d'exercices pratiques téléchargeables au format PDF pour accélérer l'implémentation des apprentissages audio.
-                        </p>
-                        <div className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] text-amber-400 font-semibold">
-                          <span>Valeur : 29 €</span>
-                          <span>•</span>
-                          <span className="text-emerald-400">Offert à 100% avec ce livre</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+            <div id="description" className="rounded-3xl border border-neutral-800 bg-neutral-900/50 p-6 sm:p-8">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
+                <BookOpen className="h-4 w-4" />
+                <span>À propos du livre</span>
+              </div>
+              <h2 className="mt-2 font-display text-2xl font-bold text-white">
+                Pourquoi lire « {product.title} » ?
+              </h2>
+              <div className="mt-4 space-y-4 text-sm leading-relaxed text-neutral-300">
+                {product.full_description ? (
+                  product.full_description.split('\n\n').map((paragraph, idx) => (
+                    <p key={idx}>{paragraph}</p>
+                  ))
+                ) : (
+                  <p>{product.short_description || product.summary}</p>
                 )}
-
-                {/* 4. CONTENU DU PRODUIT */}
-                <div id="contenu" className="rounded-3xl border border-neutral-800 bg-neutral-900/50 p-6 sm:p-8">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
-                    <Sparkles className="h-4 w-4" />
-                    <span>Contenu du Pack Audio</span>
-                  </div>
-                  <h2 className="mt-2 font-display text-2xl font-bold text-white">
-                    Ce que vous recevez immédiatement après commande
-                  </h2>
-                  <p className="mt-1 text-xs text-neutral-400">
-                    Un accès complet sans restriction DRM pour écouter où vous voulez, quand vous voulez.
-                  </p>
-
-                  <div className="mt-6 space-y-3">
-                    <div className="flex items-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                        <Headphones className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="text-xs font-bold text-white">Livre Audio Intégral en Haute Définition</div>
-                        <div className="text-[11px] text-neutral-400">Fichiers MP3 320 kbps découpés par chapitres avec métadonnées complètes</div>
-                      </div>
-                      <span className="text-xs font-mono text-amber-400 font-semibold">Inclus</span>
-                    </div>
-
-                    <div className="flex items-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                        <BookOpen className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="text-xs font-bold text-white">Guide d'accompagnement & Synthèse PDF</div>
-                        <div className="text-[11px] text-neutral-400">Fiche récapitulative des concepts clés et fiches d'actions concrètes</div>
-                      </div>
-                      <span className="text-xs font-mono text-amber-400 font-semibold">Inclus</span>
-                    </div>
-
-                    <div className="flex items-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                        <Gift className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="text-xs font-bold text-white">Bonus Exclusif VISION BOOKS</div>
-                        <div className="text-[11px] text-neutral-400">{product.bonus || 'Outil complémentaire d’accélération'}</div>
-                      </div>
-                      <span className="text-xs font-mono text-emerald-400 font-semibold">Offert</span>
-                    </div>
-
-                    <div className="flex items-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                        <Zap className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="text-xs font-bold text-white">Accès à vie et téléchargements illimités</div>
-                        <div className="text-[11px] text-neutral-400">Pas d'abonnement récurrent, les fichiers vous appartiennent pour toujours</div>
-                      </div>
-                      <span className="text-xs font-mono text-amber-400 font-semibold">Garantie</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 5. INFORMATIONS AUDIO DISPONIBLES */}
-                <div id="audio-info" className="rounded-3xl border border-neutral-800 bg-neutral-900/50 p-6 sm:p-8">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
-                    <Headphones className="h-4 w-4" />
-                    <span>Spécifications Audio Studio</span>
-                  </div>
-                  <h2 className="mt-2 font-display text-2xl font-bold text-white">
-                    Informations Audio Disponibles
-                  </h2>
-                  <p className="mt-1 text-xs text-neutral-400">
-                    Une production audio irréprochable calibrée pour une écoute claire et stimulante.
-                  </p>
-
-                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4">
-                      <div className="text-xs font-bold text-white">Narration & Voix</div>
-                      <p className="mt-1 text-xs text-neutral-400">
-                        Voix professionnelle captivante en langue française, diction parfaite et rythme adapté à la mémorisation.
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4">
-                      <div className="text-xs font-bold text-white">Mastering Studio HD</div>
-                      <p className="mt-1 text-xs text-neutral-400">
-                        Échantillonnage 320 kbps MP3 stéréo dynamique, compression acoustique calibrée pour écoute en voiture et casque.
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4">
-                      <div className="text-xs font-bold text-white">Écoute Hors Ligne & Mobilité</div>
-                      <p className="mt-1 text-xs text-neutral-400">
-                        Téléchargez les fichiers directement dans l'application de votre choix (Apple Music, Spotify local, VLC, Smart AudioBook).
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4">
-                      <div className="text-xs font-bold text-white">Extrait Pré-écoute</div>
-                      <p className="mt-1 text-xs text-neutral-400">
-                        Extrait officiel de 2 minutes disponible ci-dessus pour juger de la qualité de la narration avant commande.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* SIDEBAR: LIVRE DETAILS (Détails du livre) & QUICK ACTIONS (lg:col-span-4) */}
-              <div className="lg:col-span-4 space-y-6">
-                {/* DÉTAILS DU LIVRE */}
-                <div className="rounded-3xl border border-neutral-800 bg-neutral-900/60 p-6 backdrop-blur-md">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
-                    <BookOpen className="h-4 w-4" />
-                    <span>Fiche Technique</span>
-                  </div>
-                  <h3 className="mt-2 font-display text-lg font-bold text-white">
-                    Détails du Livre Audio
-                  </h3>
-
-                  <div className="mt-5 divide-y divide-neutral-800 text-xs">
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Titre :</span>
-                      <span className="font-semibold text-white truncate max-w-[180px]">{product.title}</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Auteur :</span>
-                      <span className="font-semibold text-white">{product.author}</span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Catégorie :</span>
-                      <span className="font-semibold text-amber-400">
-                        {category ? category.name : product.category}
-                      </span>
-                    </div>
-
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-neutral-400">Format :</span>
-                      <span className="font-semibold text-white">{formatInfo.label}</span>
-                    </div>
-                  </div>
-
-                  {/* Sidebar WhatsApp Order Button */}
-                  <div className="mt-6 pt-4 border-t border-neutral-800">
-                    <div className="flex items-baseline justify-between mb-3">
-                      <span className="text-xs text-neutral-400">Prix :</span>
-                      <div className="flex items-baseline gap-2">
-                        {hasPromo ? (
-                          <>
-                            <span className="font-mono text-xl font-extrabold text-amber-400">
-                              {currentPrice.toFixed(2)} €
-                            </span>
-                            <span className="font-mono text-xs text-neutral-500 line-through">
-                              {regularPrice.toFixed(2)} €
-                            </span>
-                          </>
-                        ) : (
-                          <span className="font-mono text-xl font-extrabold text-white">
-                            {regularPrice.toFixed(2)} €
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-
-                  </div>
-                </div>
-
-                {/* Assistance card */}
-                <div className="rounded-3xl border border-neutral-800 bg-neutral-900/40 p-6 text-center">
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <h4 className="mt-3 text-xs font-bold text-white">Besoin d'aide ou question ?</h4>
-                  <p className="mt-1 text-[11px] text-neutral-400 leading-relaxed">
-                    Notre équipe VISION BOOKS est à votre écoute directe sur WhatsApp pour répondre à vos questions et vous guider.
-                  </p>
-
-                </div>
               </div>
             </div>
+
+            {product.bonus && (
+              <div id="bonus" className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-6 sm:p-8">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+                  <Gift className="h-4 w-4" />
+                  <span>Bonus inclus avec le livre</span>
+                </div>
+                <h2 className="mt-2 font-display text-xl font-bold text-white">
+                  Un outil supplémentaire pour passer à l’action
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-neutral-200">{product.bonus}</p>
+              </div>
+            )}
           </div>
         </section>
 
-        {/* ============================================================== */}
         {/* GRAND CTA DE CONVERSION EN BAS DE PAGE                         */}
         {/* ============================================================== */}
         <section className="py-16">
@@ -894,11 +589,11 @@ ${productUrl}`;
               </span>
 
               <h2 className="mt-4 font-display text-2xl sm:text-4xl font-extrabold text-white">
-                Prêt à transformer vos compétences avec "{product.title}" ?
+                Prêt à passer à l’action avec « {product.title} » ?
               </h2>
 
               <p className="mx-auto mt-3 max-w-xl text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                Obtenez le livre audio complet en haute définition avec le bonus exclusif et commencez votre écoute en quelques minutes.
+                Retrouvez les idées essentielles de ce livre et choisissez de les mettre en pratique dès maintenant.
               </p>
 
               {/* Price comparison */}

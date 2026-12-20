@@ -63,7 +63,13 @@ service cloud.firestore {
     // 6. Testimonials collection
     match /testimonials/{testimonialId} {
       allow read: if (resource == null || resource.data.is_active == true) || isAdmin();
-      allow write: if isAdmin();
+      // Public comments are created as pending and can only be published by an admin.
+      allow create: if request.resource.data.keys().hasOnly(['id', 'name', 'role', 'company', 'avatar_url', 'content', 'rating', 'audiobook_title', 'is_active', 'created_at', 'updated_at']) &&
+        request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80 &&
+        request.resource.data.content is string && request.resource.data.content.size() >= 12 && request.resource.data.content.size() <= 1000 &&
+        request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
+        request.resource.data.is_active == false;
+      allow update, delete: if isAdmin();
     }
 
     // 7. Blog Posts collection
