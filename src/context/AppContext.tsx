@@ -219,8 +219,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, isAdmin);
 
     const unsubVip = subscribeVipPack((vip) => {
-      setVipPack(vip || null);
-    });
+      setVipPack(vip);
+    }, isAdmin);
 
     let unsubLeads = () => {};
     if (isAdmin) {
