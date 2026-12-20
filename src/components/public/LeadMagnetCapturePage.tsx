@@ -82,11 +82,8 @@ export const LeadMagnetCapturePage: React.FC<LeadMagnetCapturePageProps> = ({ sl
       })
       .catch((err) => {
         if (isMounted) {
-          console.warn('Lead magnet not found via API, searching fallback:', err);
-          if (leadMagnets.length > 0) {
-            setLeadMagnet(leadMagnets[0]);
-            trackLeadMagnetView(leadMagnets[0].slug, `/lead-magnet/${leadMagnets[0].slug}`);
-          }
+          console.warn('Lead magnet could not be loaded:', err);
+          setLeadMagnet(null);
           setLoading(false);
         }
       });
@@ -126,11 +123,14 @@ export const LeadMagnetCapturePage: React.FC<LeadMagnetCapturePageProps> = ({ sl
     }
 
     setSubmitting(true);
-    trackLeadMagnetClick(leadMagnet?.slug || slug, `/lead-magnet/${leadMagnet?.slug || slug}`);
+    trackLeadMagnetClick(leadMagnet.slug, `/lead-magnet/${leadMagnet.slug}`);
 
     try {
-      const lmId = leadMagnet?.id || null;
-      const downloadPath = leadMagnet?.file_url || '';
+      if (!leadMagnet) {
+        throw new Error('Cette ressource est introuvable. Rechargez la page depuis le catalogue.');
+      }
+      const lmId = leadMagnet.id;
+      const downloadPath = leadMagnet.file_url || leadMagnet.download_url || '';
 
       if (!downloadPath) {
         throw new Error('Cette ressource ne possède pas encore de fichier téléchargeable. Merci de réessayer plus tard.');
@@ -141,12 +141,13 @@ export const LeadMagnetCapturePage: React.FC<LeadMagnetCapturePageProps> = ({ sl
         first_name: firstName.trim(),
         whatsapp: whatsapp.trim(),
         lead_magnet_id: lmId,
-        source: `Page de capture /lead-magnet/${leadMagnet?.slug || slug}`,
+        lead_magnet_title: leadMagnet.title,
+        source: `Page de capture /lead-magnet/${leadMagnet.slug}`,
       });
 
       // 2. Enregistrer l'événement de téléchargement
-      trackLeadSubmit(res.lead?.id || `lead-${Date.now()}`, `/lead-magnet/${leadMagnet?.slug || slug}`);
-      trackLeadMagnetDownload(lmId || 'guide', `/lead-magnet/${leadMagnet?.slug || slug}`);
+      trackLeadSubmit(res.lead?.id || `lead-${Date.now()}`, `/lead-magnet/${leadMagnet.slug}`);
+      trackLeadMagnetDownload(lmId, `/lead-magnet/${leadMagnet.slug}`);
 
       const effectiveDownloadUrl = res.download_url || downloadPath;
       if (!effectiveDownloadUrl) throw new Error('Le fichier de cette ressource est indisponible.');
@@ -155,7 +156,7 @@ export const LeadMagnetCapturePage: React.FC<LeadMagnetCapturePageProps> = ({ sl
       try {
         const link = document.createElement('a');
         link.href = effectiveDownloadUrl;
-        link.download = `${(leadMagnet?.slug || 'guide-visionbooks')}.pdf`;
+        link.download = `${leadMagnet.slug || 'guide-visionbooks'}.pdf`;
         link.target = '_blank';
         document.body.appendChild(link);
         link.click();
@@ -173,7 +174,7 @@ export const LeadMagnetCapturePage: React.FC<LeadMagnetCapturePageProps> = ({ sl
           JSON.stringify({
             firstName: firstName.trim(),
             whatsapp: whatsapp.trim(),
-            leadMagnetTitle: leadMagnet?.title || 'Ressource VIP',
+            leadMagnetTitle: leadMagnet.title,
             downloadUrl: effectiveDownloadUrl,
             downloadInitiated: true,
             timestamp: Date.now(),
