@@ -123,7 +123,7 @@ export const LeadMagnetCapturePage: React.FC<LeadMagnetCapturePageProps> = ({ sl
     }
 
     setSubmitting(true);
-    trackLeadMagnetClick(leadMagnet.slug, `/lead-magnet/${leadMagnet.slug}`);
+    trackLeadMagnetClick(leadMagnet?.slug || slug, `/lead-magnet/${leadMagnet?.slug || slug}`);
 
     try {
       if (!leadMagnet) {
