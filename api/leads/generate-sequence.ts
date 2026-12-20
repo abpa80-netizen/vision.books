@@ -57,12 +57,20 @@ export default async function handler(req: any, res: any) {
     const magnetTitle = text(magnet?.title || body.lead_magnet_title, 'notre ressource offerte').slice(0, 180);
     const step = ['J1', 'J2', 'J3', 'all'].includes(body.step) ? body.step : 'all';
     const products: ProductContext[] = Array.isArray(body.products_context)
-      ? body.products_context.filter((p: any) => p && p.is_active !== false && text(p.title) && text(p.author) && text(p.slug))
+      ? body.products_context.slice(0, 30).filter((p: any) => p && p.is_active !== false && text(p.title) && text(p.author) && text(p.slug)).map((p: any) => ({
+          id: text(p.id, '').slice(0, 128), title: text(p.title).slice(0, 160),
+          author: text(p.author).slice(0, 120), slug: text(p.slug).slice(0, 120),
+          category: text(p.category).slice(0, 100),
+          normal_price: Number.isFinite(Number(p.normal_price)) ? Number(p.normal_price) : 0,
+          sale_price: p.sale_price == null ? null : (Number.isFinite(Number(p.sale_price)) ? Number(p.sale_price) : null),
+          short_description: text(p.short_description).slice(0, 500),
+          product_url: text(p.product_url).slice(0, 500), is_best_seller: Boolean(p.is_best_seller),
+        }))
       : [];
 
     let recommended: ProductContext | null = products[0] || null;
     if (magnet && products.length) {
-      const magnetWords = `${magnetTitle} ${text(magnet.description)} ${text(magnet.topic)} ${Array.isArray(magnet.benefits) ? magnet.benefits.join(' ') : text(magnet.benefits)}`.toLowerCase();
+      const magnetWords = `${magnetTitle} ${text(magnet.description).slice(0, 1000)} ${text(magnet.topic).slice(0, 200)} ${Array.isArray(magnet.benefits) ? magnet.benefits.slice(0, 6).map((item: unknown) => text(item).slice(0, 160)).join(' ') : text(magnet.benefits).slice(0, 800)}`.toLowerCase();
       const match = products.find((p) => {
         const haystack = `${p.title} ${p.category || ''} ${p.short_description || ''}`.toLowerCase();
         return (
@@ -93,8 +101,8 @@ export default async function handler(req: any, res: any) {
 
 Prospect : ${name}
 Ressource réellement téléchargée : ${magnetTitle}
-Description : ${text(magnet?.description, 'Non fournie')}
-Bénéfices : ${Array.isArray(magnet?.benefits) ? magnet.benefits.join(', ') : text(magnet?.benefits, 'Non fournis')}
+Description : ${text(magnet?.description, 'Non fournie').slice(0, 1000)}
+Bénéfices : ${Array.isArray(magnet?.benefits) ? magnet.benefits.slice(0, 6).map((item: unknown) => text(item).slice(0, 160)).join(', ') : text(magnet?.benefits, 'Non fournis').slice(0, 800)}
 Numéro WhatsApp officiel : ${whatsappNumber}
 
 Livre réel du catalogue pour J3 :
@@ -106,16 +114,15 @@ J3 : présente le livre réel ci-dessus, explique le lien avec la ressource grat
 ${step === 'J1' ? 'Ne renseigne que j1.' : step === 'J2' ? 'Ne renseigne que j2.' : step === 'J3' ? 'Ne renseigne que j3.' : 'Renseigne j1, j2 et j3.'}
 Réponds uniquement en JSON : { "j1": "...", "j2": "...", "j3": "..." }.`;
 
-      try {
-        const ai = new GoogleGenAI({ apiKey });
-        const response = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
-          contents: prompt,
-          config: { responseMimeType: 'application/json', temperature: 0.7 },
-        });
-        if (response.text) generated = JSON.parse(response.text.trim());
-      } catch (error) {
-        console.error('[generate-sequence] Gemini generation failed; using safe fallback:', error);
+      const ai = new GoogleGenAI({ apiKey });
+      for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
+        try {
+          const response = await ai.models.generateContent({ model, contents: prompt, config: { responseMimeType: 'application/json', temperature: 0.7 } });
+          if (response.text) {
+            const parsed = JSON.parse(response.text.trim());
+            if (typeof parsed.j1 === 'string' || typeof parsed.j2 === 'string' || typeof parsed.j3 === 'string') { generated = parsed; break; }
+          }
+        } catch (error) { console.warn('[generate-sequence] Gemini model failed; trying fallback:', model, error); }
       }
     }
 
