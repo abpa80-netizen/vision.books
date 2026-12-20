@@ -1,3 +1,4 @@
+import { requireAdmin } from '../_lib/requireAdmin';
 import { GoogleGenAI } from '@google/genai';
 
 type ProductContext = {
@@ -49,6 +50,8 @@ export default async function handler(req: any, res: any) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Méthode non autorisée. Utilisez POST.' });
   }
+
+  if (!(await requireAdmin(req, res))) return;
 
   try {
     const body = req.body || {};
