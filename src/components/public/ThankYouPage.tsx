@@ -67,7 +67,8 @@ export const ThankYouPage: React.FC = () => {
   }, [navigateTo]);
 
   const handleManualDownload = () => {
-    const targetUrl = leadInfo.downloadUrl || '/downloads/guide-visionbooks.pdf';
+    const targetUrl = leadInfo.downloadUrl;
+    if (!targetUrl) return;
     trackLeadMagnetDownload(leadInfo.whatsapp || 'lead', '/merci');
     const link = document.createElement('a');
     link.href = targetUrl;
@@ -116,27 +117,34 @@ export const ThankYouPage: React.FC = () => {
 
           {/* Heading */}
           <h1 className="mt-6 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            {leadInfo.firstName
-              ? `Félicitations ${leadInfo.firstName} !`
-              : 'Félicitations ! Votre accès est débloqué !'}
+            {leadInfo.downloadUrl
+              ? (leadInfo.firstName ? `Félicitations ${leadInfo.firstName} !` : 'Félicitations ! Votre accès est débloqué !')
+              : 'Aucune ressource détectée'}
           </h1>
 
           <p className="mt-2 text-sm leading-relaxed text-neutral-300">
-            Votre ressource{' '}
-            <span className="font-semibold text-amber-400">
-              {leadInfo.leadMagnetTitle || 'exclusive'}
-            </span>{' '}
-            a été transmise et le téléchargement a été initié automatiquement.
+            {leadInfo.downloadUrl ? (
+              <>Votre ressource{' '}
+                <span className="font-semibold text-amber-400">
+                  {leadInfo.leadMagnetTitle || 'exclusive'}
+                </span>{' '}
+                a été transmise et le téléchargement a été initié automatiquement.</>
+            ) : (
+              "Aucune confirmation de téléchargement n'a été trouvée. Retournez au catalogue pour sélectionner votre ressource."
+            )}
           </p>
 
           {/* Fallback Download Trigger Box */}
           <div className="mt-6 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-5 backdrop-blur-sm space-y-3">
             <div className="text-xs text-neutral-400">
-              Si le téléchargement n'a pas débuté automatiquement sur votre appareil :
+              {leadInfo.downloadUrl
+                ? "Si le téléchargement n'a pas débuté automatiquement sur votre appareil :"
+                : "Aucun lien de téléchargement n'a été retrouvé pour cette session. Retournez au catalogue et ouvrez la ressource souhaitée."}
             </div>
             <button
               onClick={handleManualDownload}
-              className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-5 py-2.5 text-xs font-bold text-amber-400 hover:bg-amber-500 hover:text-neutral-950 transition-all shadow-md active:scale-95"
+              disabled={!leadInfo.downloadUrl}
+              className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-5 py-2.5 text-xs font-bold text-amber-400 hover:bg-amber-500 hover:text-neutral-950 transition-all shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Download className="h-4 w-4" />
               <span>Cliquez ici pour télécharger le fichier manuellement</span>
