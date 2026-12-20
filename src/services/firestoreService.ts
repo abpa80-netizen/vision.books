@@ -5,6 +5,8 @@ import {
   getDoc,
   setDoc,
   deleteDoc,
+  deleteField,
+  updateDoc,
   onSnapshot,
   query,
   where,
@@ -58,15 +60,44 @@ export function subscribeProducts(
 
   return onSnapshot(
     q,
-    (snapshot) => {
+    async (snapshot) => {
+      const privateById = new Map<string, string>();
+
+      if (isAdmin) {
+        try {
+          // Private download URLs live in a separate collection readable only by admins.
+          const privateSnapshot = await getDocs(collection(db, 'product_private'));
+          privateSnapshot.forEach((privateDoc) => {
+            const value = privateDoc.data().audio_download_url;
+            if (typeof value === 'string' && value.trim()) privateById.set(privateDoc.id, value);
+          });
+
+          // One-time, idempotent migration of legacy URLs out of public product documents.
+          for (const productDoc of snapshot.docs) {
+            const legacyUrl = productDoc.data().audio_download_url;
+            if (typeof legacyUrl === 'string' && legacyUrl.trim()) {
+              await setDoc(doc(db, 'product_private', productDoc.id), {
+                audio_download_url: legacyUrl,
+                updated_at: new Date().toISOString(),
+              }, { merge: true });
+              await updateDoc(productDoc.ref, { audio_download_url: deleteField() });
+              privateById.set(productDoc.id, legacyUrl);
+            }
+          }
+        } catch (error) {
+          console.error('[Firestore] Private product data migration failed:', error);
+          // Do not expose legacy values to the admin UI if migration cannot complete.
+        }
+      }
+
       const items: Product[] = [];
       snapshot.forEach((d) => {
         const data = d.data();
+        const { audio_download_url: _legacyPrivateUrl, ...publicData } = data;
         items.push({
           id: d.id,
-          ...data,
-          // CRITICAL: Ensure private audio download URL is never delivered to public clients
-          audio_download_url: isAdmin ? data.audio_download_url || '' : '',
+          ...publicData,
+          audio_download_url: isAdmin ? privateById.get(d.id) || '' : '',
         } as Product);
       });
       callback(items);
@@ -79,11 +110,24 @@ export function subscribeProducts(
 
 export async function saveProductToFirestore(product: Product): Promise<void> {
   const docRef = doc(db, COLLECTIONS.PRODUCTS, product.id);
-  const payload = sanitizeForFirestore({
-    ...product,
-    updated_at: new Date().toISOString(),
-  });
+  const privateDocRef = doc(db, 'product_private', product.id);
+  const { audio_download_url, ...publicProduct } = product;
+
   try {
+    // Save or remove the private URL before publishing the public product document.
+    if (typeof audio_download_url === 'string' && audio_download_url.trim()) {
+      await setDoc(privateDocRef, {
+        audio_download_url: audio_download_url.trim(),
+        updated_at: new Date().toISOString(),
+      }, { merge: true });
+    } else {
+      await deleteDoc(privateDocRef);
+    }
+
+    const payload = sanitizeForFirestore({
+      ...publicProduct,
+      updated_at: new Date().toISOString(),
+    });
     await setDoc(docRef, payload, { merge: true });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `${COLLECTIONS.PRODUCTS}/${product.id}`);
