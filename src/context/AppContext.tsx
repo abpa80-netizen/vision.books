@@ -594,8 +594,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       savedLead = await createLeadInFirestore(leadPayload);
     } catch (firestoreErr: any) {
       console.error('[Firestore] Échec critique d\'enregistrement du prospect:', firestoreErr);
-      const userMsg = firestoreErr?.code === 'permission-denied'
-        ? "Ce numéro a probablement déjà demandé cette ressource. Le téléchargement peut être relancé depuis la page de la ressource. Si le problème persiste, contactez notre équipe."
+      const firestoreMessage = String(firestoreErr?.message || '');
+      const mayBeDuplicate = firestoreErr?.code === 'permission-denied' ||
+        firestoreMessage.includes('permission-denied') ||
+        firestoreMessage.includes('Missing or insufficient permissions');
+      const userMsg = mayBeDuplicate
+        ? "Cette demande n'a pas pu être enregistrée. Ce numéro a peut-être déjà demandé cette ressource. Si c'est votre première demande, l'équipe doit vérifier les règles d'accès Firestore."
         : 'Impossible d\'enregistrer le prospect dans Firestore. Vérifiez votre connexion et réessayez.';
       showToast(userMsg, 'error');
       throw new Error(userMsg);
