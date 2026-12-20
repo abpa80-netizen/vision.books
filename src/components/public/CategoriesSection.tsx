@@ -3,17 +3,19 @@ import { ArrowLeft, ArrowRight, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 const categoryVisuals = [
-  { match: /entre|business|management|lead|entrepreneur/i, image: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85' },
-  { match: /finance|invest|argent|bourse|économie/i, image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=85' },
-  { match: /développement|personnel|motivation|mindset|psych/i, image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85' },
-  { match: /marketing|vente|communication|digital/i, image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=85' },
-  { match: /tech|innovation|ia|science/i, image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=85' },
+  // Les correspondances les plus précises sont placées avant les plus générales.
+  { match: /amour|relation|couple|romance|mariage|séduction/i, image: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=900&q=85' },
+  { match: /investissement|trading|bourse|marché financier|crypto|immobilier/i, image: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=85' },
+  { match: /liberté financière|finance|argent|patrimoine|épargne|richesse|succès/i, image: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?auto=format&fit=crop&w=900&q=85' },
+  { match: /business en ligne|marketing|vente|communication|e-commerce|digital|publicité/i, image: 'https://images.unsplash.com/photo-1557838923-2985c318be48?auto=format&fit=crop&w=900&q=85' },
+  { match: /business|entrepreneuriat|entrepreneur|management|leadership|entreprise/i, image: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85' },
+  { match: /spiritualité|bien-être|méditation|sérénité|conscience|zen/i, image: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=85' },
+  { match: /développement personnel|croissance personnelle|psychologie|habitudes|confiance en soi/i, image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85' },
+  { match: /mindset|motivation|discipline|résilience|inspiration|mental/i, image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=85' },
+  { match: /autres|biographie|livre|lecture|culture|histoire/i, image: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=85' },
 ];
 
-const fallbackImages = [
-  'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=85',
-  'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85',
-];
+const fallbackImage = 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=85';
 
 export const CategoriesSection: React.FC = () => {
   const { categories, products, navigateTo } = useApp();
@@ -23,8 +25,8 @@ export const CategoriesSection: React.FC = () => {
   const getProductCount = (categorySlug: string, categoryId: string) =>
     products.filter((p) => p.is_active && (p.category === categorySlug || p.category === categoryId || p.categoryId === categoryId)).length;
 
-  const getImage = (name: string, index: number) =>
-    categoryVisuals.find((item) => item.match.test(name))?.image || fallbackImages[index % fallbackImages.length];
+  const getImage = (name: string, description: string) =>
+    categoryVisuals.find((item) => item.match.test(name) || item.match.test(description))?.image || fallbackImage;
 
   if (activeCategories.length === 0) return null;
 
@@ -49,7 +51,7 @@ export const CategoriesSection: React.FC = () => {
             return (
               <a key={cat.id} href={`/categorie/${cat.slug}`} onClick={(e) => { e.preventDefault(); navigateTo(`/categorie/${cat.slug}`); }}
                 className="group relative h-64 w-[78vw] max-w-[300px] shrink-0 snap-start overflow-hidden rounded-2xl border border-neutral-700/70 bg-neutral-900 text-left shadow-lg transition duration-300 hover:-translate-y-1 hover:border-amber-500/60 sm:h-72 sm:w-[300px]">
-                <img src={getImage(cat.name, index)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+                <img src={getImage(cat.name, cat.description || '')} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
                 <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/55 to-neutral-950/5" />
                 <div className="absolute inset-x-0 bottom-0 p-5">
                   <div className="mb-3 flex items-center justify-between">
