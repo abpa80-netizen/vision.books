@@ -37,6 +37,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Private paid-product delivery URLs: never readable by public clients.
+    match /product_private/{productId} {
+      allow read, write: if isAdmin();
+    }
+
     // 3. Categories collection
     match /categories/{categoryId} {
       allow read: if (resource == null || resource.data.is_active == true) || isAdmin();

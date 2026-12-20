@@ -342,6 +342,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       key_points: productData.key_points || [],
       bonus: productData.bonus || '',
       audio_url: productData.audio_url || '',
+      audio_download_url: productData.audio_download_url || '',
       product_url: productData.product_url || `/produits/${slug}`,
       is_best_seller: Boolean(productData.is_best_seller),
       is_active: productData.is_active !== false,
