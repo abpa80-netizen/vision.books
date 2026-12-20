@@ -11,6 +11,7 @@ import {
   query,
   where,
   orderBy,
+  documentId,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
@@ -453,11 +454,26 @@ export async function deleteBlogPostFromFirestore(id: string): Promise<void> {
 // ----------------------------------------------------
 // 7. SETTINGS
 // ----------------------------------------------------
-export function subscribeSettings(callback: (settings: Record<string, string>) => void): () => void {
+const PUBLIC_SETTING_KEYS = [
+  'whatsapp_number',
+  'platform_name',
+  'tagline',
+  'support_email',
+  'currency',
+];
+
+export function subscribeSettings(
+  callback: (settings: Record<string, string>) => void,
+  isAdmin = false
+): () => void {
   const colRef = collection(db, COLLECTIONS.SETTINGS);
+  // Firestore rules are not filters: public clients must query only explicitly public document IDs.
+  const settingsQuery = isAdmin
+    ? colRef
+    : query(colRef, where(documentId(), 'in', PUBLIC_SETTING_KEYS));
 
   return onSnapshot(
-    colRef,
+    settingsQuery,
     (snapshot) => {
       const map: Record<string, string> = {};
       snapshot.forEach((d) => {
