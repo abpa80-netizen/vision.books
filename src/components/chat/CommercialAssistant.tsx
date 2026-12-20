@@ -42,7 +42,7 @@ const STARTER_SUGGESTIONS = [
 ];
 
 export const CommercialAssistant: React.FC = () => {
-  const { navigateTo, settings, currentPath } = useApp();
+  const { navigateTo, settings, currentPath, products, categories, vipPack, leadMagnets } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -98,7 +98,27 @@ export const CommercialAssistant: React.FC = () => {
         content: m.content,
       }));
 
-      const response = await api.chatWithAssistant(apiPayload);
+      const response = await api.chatWithAssistant(apiPayload, {
+        products: products.filter((p) => p.is_active).map((p) => ({
+          id: p.id, title: p.title, author: p.author, slug: p.slug, category: p.category,
+          normal_price: p.normal_price, sale_price: p.sale_price,
+          short_description: p.short_description, key_points: p.key_points, bonus: p.bonus,
+          is_best_seller: p.is_best_seller,
+        })),
+        categories: categories.filter((c) => c.is_active).map((c) => ({
+          name: c.name, slug: c.slug, description: c.description,
+        })),
+        vipPack: vipPack?.is_active ? {
+          title: vipPack.title, subtitle: vipPack.subtitle,
+          normal_price: vipPack.normal_price, sale_price: vipPack.sale_price,
+          description: vipPack.description, content: vipPack.content,
+        } : null,
+        leadMagnets: leadMagnets.filter((item) => item.active || item.is_active).map((item) => ({
+          title: item.title, slug: item.slug, description: item.description,
+        })),
+        whatsappNumber: settings.whatsapp_number || '',
+        currency: settings.currency || 'EUR',
+      });
 
       const assistantMessage: ChatMessage = {
         id: `ai-${Date.now()}`,
