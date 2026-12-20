@@ -43,7 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(currentUser);
 
       try {
-        const isMasterEmail = currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        const isMasterEmail = currentUser.emailVerified && currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
         // Check if admin record exists in Firestore admins collection
         let adminExists = false;
@@ -72,11 +72,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
-        setIsAdmin(adminExists || isMasterEmail);
+        setIsAdmin(currentUser.emailVerified && (adminExists || isMasterEmail));
       } catch (err: any) {
         console.error('Error verifying admin permissions:', err);
         setError(err.message || 'Erreur lors de la vérification des droits.');
-        setIsAdmin(currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+        setIsAdmin(currentUser.emailVerified && currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase());
       } finally {
         setLoading(false);
       }

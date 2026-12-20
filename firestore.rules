@@ -14,11 +14,13 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.email == 'barkissac80@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
-        (request.auth.token.email != null && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)))
-      );
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'barkissac80@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+          (request.auth.token.email != null && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)))
+        );
     }
 
     function isValidId(id) {
@@ -37,6 +39,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Private paid-product delivery URLs: never readable by public clients.
+    match /product_private/{productId} {
+      allow read, write: if isAdmin();
+    }
+
     // 3. Categories collection
     match /categories/{categoryId} {
       allow read: if (resource == null || resource.data.is_active == true) || isAdmin();
@@ -49,14 +56,31 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 5. Leads collection (Confidentiality: Public can create, only admin can read/manage)
+    // 5. Leads collection (Confidentiality: Public can create minimal requests, only admin can read/manage)
     match /leads/{leadId} {
-      allow create: if (request.resource.data.first_name is string &&
-                       request.resource.data.first_name.size() > 0 &&
-                       request.resource.data.first_name.size() <= 128 &&
-                       request.resource.data.whatsapp is string &&
-                       request.resource.data.whatsapp.size() >= 8 &&
-                       request.resource.data.whatsapp.size() <= 64) || isAdmin();
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'id', 'first_name', 'whatsapp', 'lead_magnet_id', 'lead_magnet_title',
+          'source', 'created_at', 'date', 'time', 'status', 'name', 'phone',
+          'createdAt', 'followup_j1', 'followup_j2', 'followup_j3',
+          'followup_generated_at', 'followup_updated_at',
+          'followup_status_j1', 'followup_status_j2', 'followup_status_j3'
+        ]) &&
+        request.resource.data.first_name is string &&
+        request.resource.data.first_name.size() > 0 &&
+        request.resource.data.first_name.size() <= 80 &&
+        request.resource.data.whatsapp is string &&
+        request.resource.data.whatsapp.size() >= 8 &&
+        request.resource.data.whatsapp.size() <= 32 &&
+        request.resource.data.status == 'nouveau' &&
+        request.resource.data.followup_j1 == '' &&
+        request.resource.data.followup_j2 == '' &&
+        request.resource.data.followup_j3 == '' &&
+        request.resource.data.followup_generated_at == '' &&
+        request.resource.data.followup_updated_at == '' &&
+        request.resource.data.followup_status_j1 == 'a_envoyer' &&
+        request.resource.data.followup_status_j2 == 'a_envoyer' &&
+        request.resource.data.followup_status_j3 == 'a_envoyer';
       allow read, update, delete: if isAdmin();
     }
 
@@ -68,7 +92,14 @@ service cloud.firestore {
         request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80 &&
         request.resource.data.content is string && request.resource.data.content.size() >= 12 && request.resource.data.content.size() <= 1000 &&
         request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
-        request.resource.data.is_active == false;
+        request.resource.data.is_active == false &&
+        (!('id' in request.resource.data) || (request.resource.data.id is string && request.resource.data.id.size() <= 128)) &&
+        (!('role' in request.resource.data) || (request.resource.data.role is string && request.resource.data.role.size() <= 100)) &&
+        (!('company' in request.resource.data) || (request.resource.data.company is string && request.resource.data.company.size() <= 120)) &&
+        (!('avatar_url' in request.resource.data) || (request.resource.data.avatar_url is string && request.resource.data.avatar_url.size() <= 2048)) &&
+        (!('audiobook_title' in request.resource.data) || (request.resource.data.audiobook_title is string && request.resource.data.audiobook_title.size() <= 160)) &&
+        (!('created_at' in request.resource.data) || (request.resource.data.created_at is string && request.resource.data.created_at.size() <= 40)) &&
+        (!('updated_at' in request.resource.data) || (request.resource.data.updated_at is string && request.resource.data.updated_at.size() <= 40));
       allow update, delete: if isAdmin();
     }
 
@@ -79,15 +110,42 @@ service cloud.firestore {
     }
 
     // 8. Settings collection
+    // Only storefront configuration is public. Any other setting remains admin-only.
     match /settings/{settingId} {
-      allow read: if true;
+      allow read: if settingId in [
+        'whatsapp_number',
+        'platform_name',
+        'tagline',
+        'support_email',
+        'currency'
+      ] || isAdmin();
       allow write: if isAdmin();
     }
 
-    // 9. Analytics collection
+    // 9. Analytics collection: public clients may submit only bounded event data.
     match /analytics/{eventId} {
-      allow create: if request.resource.data.event_type is string &&
-                       request.resource.data.page is string;
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'id', 'event_type', 'product_id', 'lead_id', 'page',
+          'visitor_id', 'metadata', 'created_at'
+        ]) &&
+        request.resource.data.event_type is string &&
+        request.resource.data.event_type.size() > 0 &&
+        request.resource.data.event_type.size() <= 64 &&
+        request.resource.data.page is string &&
+        request.resource.data.page.size() > 0 &&
+        request.resource.data.page.size() <= 300 &&
+        request.resource.data.metadata is string &&
+        request.resource.data.metadata.size() <= 4000 &&
+        (!('visitor_id' in request.resource.data) ||
+          request.resource.data.visitor_id == null ||
+          (request.resource.data.visitor_id is string && request.resource.data.visitor_id.size() <= 128)) &&
+        (!('product_id' in request.resource.data) ||
+          request.resource.data.product_id == null ||
+          (request.resource.data.product_id is string && request.resource.data.product_id.size() <= 128)) &&
+        (!('lead_id' in request.resource.data) ||
+          request.resource.data.lead_id == null ||
+          (request.resource.data.lead_id is string && request.resource.data.lead_id.size() <= 128));
       allow read, update, delete: if isAdmin();
     }
 
