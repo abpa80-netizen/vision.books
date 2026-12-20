@@ -1,7 +1,10 @@
+import { requireAdmin } from '../_lib/requireAdmin';
 import { GoogleGenAI } from '@google/genai';
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Utilisez POST.' }); }
+  if (!(await requireAdmin(req, res))) return;
+
   try {
     const b = req.body || {};
     const title = String(b.title || '').trim(), author = String(b.author || '').trim();
