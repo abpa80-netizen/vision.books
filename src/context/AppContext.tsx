@@ -398,7 +398,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       content: data.content || '',
       rating: data.rating || 5,
       audiobook_title: data.audiobook_title || data.audiobookTitle || '',
-      is_active: data.is_active !== false,
+      is_active: data.is_active === true,
     };
     await saveTestimonialToFirestore(created);
     setTestimonials((prev) => [created, ...prev]);
