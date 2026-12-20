@@ -134,10 +134,8 @@ export const CommercialAssistant: React.FC = () => {
       const fallbackErrorMessage: ChatMessage = {
         id: `err-${Date.now()}`,
         role: 'assistant',
-        content:
-          "Je vous prie de m'excuser, notre service de conseil IA est momentanément ralenti. Vous pouvez échanger directement avec notre équipe humaine sur WhatsApp au " +
-          (settings.whatsapp_number || '+33 6 12 34 56 78') +
-          " pour recevoir des conseils personnalisés ou un extrait offert !",
+        content: (err?.message || "Le conseiller IA n'a pas pu répondre. Veuillez réessayer dans quelques instants.") +
+          (settings.whatsapp_number ? "\n\nVous pouvez également contacter notre équipe sur WhatsApp au " + settings.whatsapp_number + "." : ""),
         timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, fallbackErrorMessage]);
