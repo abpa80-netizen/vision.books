@@ -1,3 +1,4 @@
+import { requireAdmin } from '../_lib/requireAdmin';
 import { GoogleGenAI } from '@google/genai';
 
 const FIELDS = ['title','subtitle','hook','description','benefits','key_points','visitor_content','short_pitch','cta_text','share_caption','social_post','landing_text','curiosity_hook'];
@@ -22,6 +23,8 @@ function fallback(title: string, topic: string, audience: string) {
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Utilisez POST.' }); }
+  if (!(await requireAdmin(req, res))) return;
+
   try {
     const b = req.body || {};
     const title = String(b.title || '').trim(), topic = String(b.topic || b.title || '').trim();
@@ -35,7 +38,7 @@ export default async function handler(req: any, res: any) {
     const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
     if (key) {
       const ai = new GoogleGenAI({ apiKey: key });
-      for (const model of ['gemini-2.5-flash','gemini-2.0-flash']) {
+      for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
         try {
           const out = await ai.models.generateContent({ model, contents: prompt, config: { responseMimeType: 'application/json', temperature: 0.7 } });
           if (out.text) { const parsed = JSON.parse(out.text.trim()); const valid = field ? Object.prototype.hasOwnProperty.call(parsed, field) : Boolean(parsed.title && parsed.description && parsed.cta_text); if (valid) { generated = parsed; break; } }

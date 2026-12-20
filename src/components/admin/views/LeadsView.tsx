@@ -156,19 +156,22 @@ export const LeadsView: React.FC = () => {
     }
 
     const url = `https://wa.me/${cleaned}?text=${encodeURIComponent(messageText.trim())}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const whatsappWindow = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!whatsappWindow) {
+      showToast("WhatsApp n'a pas pu s'ouvrir. Autorisez les fenêtres externes puis réessayez.", 'error');
+      return;
+    }
 
-    // Mark step as 'envoye'
+    // Opening WhatsApp does not prove that the user actually sent the message.
     const statusField = `followup_status_${step.toLowerCase()}` as 'followup_status_j1' | 'followup_status_j2' | 'followup_status_j3';
-    const updates = { [statusField]: 'envoye' as const, followup_updated_at: new Date().toISOString() };
+    const updates = { [statusField]: 'en_attente' as const, followup_updated_at: new Date().toISOString() };
     await updateLeadData(lead.id, updates);
 
-    // Update active modal state
     if (activeSequenceLead && activeSequenceLead.id === lead.id) {
       setActiveSequenceLead((prev) => (prev ? { ...prev, ...updates } : null));
     }
 
-    showToast(`WhatsApp ouvert pour ${lead.first_name || 'le prospect'}. Statut ${step} marqué comme envoyé.`, 'success');
+    showToast(`WhatsApp est ouvert avec le message ${step} préparé. Après l'envoi réel, confirmez le statut « Envoyé » dans la fiche.`, 'info');
   };
 
   // Generate Entire Sequence (J1, J2, J3)
@@ -303,6 +306,7 @@ export const LeadsView: React.FC = () => {
   const handleToggleStepStatus = async (lead: Lead, step: 'J1' | 'J2' | 'J3') => {
     const statusField = `followup_status_${step.toLowerCase()}` as 'followup_status_j1' | 'followup_status_j2' | 'followup_status_j3';
     const current = (lead as any)[statusField] || 'a_envoyer';
+    // Manual confirmation is required: opening WhatsApp alone never sets "envoye".
     const nextStatus = current === 'envoye' ? 'a_envoyer' : 'envoye';
 
     const updates = {
@@ -960,6 +964,8 @@ export const LeadsView: React.FC = () => {
                             <Check className="h-3 w-3" />
                             <span>Envoyé</span>
                           </>
+                        ) : activeSequenceLead.followup_status_j1 === 'en_attente' ? (
+                          <span>Ouvert — à confirmer</span>
                         ) : (
                           <span>À envoyer</span>
                         )}
@@ -1107,6 +1113,8 @@ export const LeadsView: React.FC = () => {
                             <Check className="h-3 w-3" />
                             <span>Envoyé</span>
                           </>
+                        ) : activeSequenceLead.followup_status_j2 === 'en_attente' ? (
+                          <span>Ouvert — à confirmer</span>
                         ) : (
                           <span>À envoyer</span>
                         )}
@@ -1252,6 +1260,8 @@ export const LeadsView: React.FC = () => {
                             <Check className="h-3 w-3" />
                             <span>Envoyé</span>
                           </>
+                        ) : activeSequenceLead.followup_status_j3 === 'en_attente' ? (
+                          <span>Ouvert — à confirmer</span>
                         ) : (
                           <span>À envoyer</span>
                         )}
