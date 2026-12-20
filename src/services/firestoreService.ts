@@ -507,18 +507,32 @@ export async function saveSettingToFirestore(key: string, value: string): Promis
 // ----------------------------------------------------
 // 8. VIP PACK
 // ----------------------------------------------------
-export function subscribeVipPack(callback: (vipPack: VipPack) => void): () => void {
-  const docRef = doc(db, COLLECTIONS.VIP_PACKS, 'default');
+export function subscribeVipPack(
+  callback: (vipPack: VipPack | null) => void,
+  isAdmin = false
+): () => void {
+  const colRef = collection(db, COLLECTIONS.VIP_PACKS);
+  // Public listeners request only the active default pack. Admins can also
+  // inspect an inactive pack in order to edit or reactivate it.
+  const vipQuery = isAdmin
+    ? query(colRef, where(documentId(), '==', 'default'))
+    : query(
+        colRef,
+        where(documentId(), '==', 'default'),
+        where('is_active', '==', true)
+      );
 
   return onSnapshot(
-    docRef,
+    vipQuery,
     (snapshot) => {
-      if (snapshot.exists()) {
-        callback({ id: snapshot.id, ...snapshot.data() } as VipPack);
-      }
+      const activePack = snapshot.docs[0];
+      callback(activePack ? ({ id: activePack.id, ...activePack.data() } as VipPack) : null);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.GET, `${COLLECTIONS.VIP_PACKS}/default`);
+      // A VIP listener failure must not take down the public storefront.
+      // Keep the error visible in diagnostics while rendering the section as unavailable.
+      console.error('[Firestore] subscribeVipPack error:', error);
+      callback(null);
     }
   );
 }
