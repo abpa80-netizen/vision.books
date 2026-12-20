@@ -535,17 +535,25 @@ export const api = {
   },
 
   // Gemini Commercial Assistant
-  async chatWithAssistant(messages: Array<{ role: 'user' | 'assistant'; content: string }>): Promise<{
+  async chatWithAssistant(
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+    context: {
+      products?: Array<{
+        id: string; title: string; author: string; slug: string; category: string;
+        normal_price: number; sale_price: number | null; short_description?: string;
+        key_points?: string[]; bonus?: string; is_best_seller?: boolean;
+      }>;
+      categories?: Array<{ name: string; slug: string; description?: string }>;
+      vipPack?: { title: string; subtitle?: string; normal_price: number; sale_price: number | null; description?: string; content?: string } | null;
+      leadMagnets?: Array<{ title: string; slug: string; description?: string }>;
+      whatsappNumber?: string;
+      currency?: string;
+    } = {}
+  ): Promise<{
     message: string;
     suggestedProducts?: Array<{
-      id: string;
-      title: string;
-      author: string;
-      slug: string;
-      cover?: string;
-      category?: string;
-      normal_price?: number;
-      sale_price?: number | null;
+      id: string; title: string; author: string; slug: string;
+      cover?: string; category?: string; normal_price?: number; sale_price?: number | null;
     }>;
     whatsappNumber?: string;
     hasActiveVipPack?: boolean;
@@ -553,12 +561,15 @@ export const api = {
     const res = await fetch('/api/assistant/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages, context }),
     });
+    const payload = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Erreur lors de la communication avec l’assistant');
+      throw new Error(payload.error || `Erreur assistant (HTTP ${res.status})`);
     }
-    return res.json();
+    if (!payload.message || typeof payload.message !== 'string') {
+      throw new Error("Le service IA a renvoyé une réponse invalide.");
+    }
+    return payload;
   },
 };
