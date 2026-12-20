@@ -6,7 +6,8 @@ import {
   MessageCircle,
   Calendar,
   Gift,
-  Trash2,
+  Archive,
+  RotateCcw,
   Download,
   Filter,
   CheckCircle2,
@@ -61,7 +62,6 @@ export const LeadsView: React.FC = () => {
     leadsError,
     refreshLeads,
     addLead,
-    deleteLead,
     updateLeadData,
     leadMagnets,
     products,
@@ -70,10 +70,11 @@ export const LeadsView: React.FC = () => {
   } = useApp();
   const [search, setSearch] = useState('');
   const [leadMagnetFilter, setLeadMagnetFilter] = useState('all');
+  const [leadArchiveFilter, setLeadArchiveFilter] = useState<'active' | 'archived' | 'all'>('active');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmittingLead, setIsSubmittingLead] = useState(false);
   const [addLeadError, setAddLeadError] = useState<string | null>(null);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [archiveConfirmId, setArchiveConfirmId] = useState<string | null>(null);
 
   // Auto-refresh from Firestore on component mount
   useEffect(() => {
@@ -116,7 +117,10 @@ export const LeadsView: React.FC = () => {
       l.lead_magnet_id === leadMagnetFilter ||
       (l.lead_magnet_title && l.lead_magnet_title.toLowerCase().includes(leadMagnetFilter.toLowerCase()));
 
-    return matchesSearch && matchesLm;
+    const matchesArchive = leadArchiveFilter === 'all' ||
+      (leadArchiveFilter === 'archived' ? l.is_archived === true : l.is_archived !== true);
+
+    return matchesSearch && matchesLm && matchesArchive;
   });
 
   const cleanPhoneNumber = (phone: string) => phone.replace(/[^0-9]/g, '');
@@ -156,19 +160,22 @@ export const LeadsView: React.FC = () => {
     }
 
     const url = `https://wa.me/${cleaned}?text=${encodeURIComponent(messageText.trim())}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const whatsappWindow = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!whatsappWindow) {
+      showToast("WhatsApp n'a pas pu s'ouvrir. Autorisez les fenêtres externes puis réessayez.", 'error');
+      return;
+    }
 
-    // Mark step as 'envoye'
+    // Opening WhatsApp does not prove that the user actually sent the message.
     const statusField = `followup_status_${step.toLowerCase()}` as 'followup_status_j1' | 'followup_status_j2' | 'followup_status_j3';
-    const updates = { [statusField]: 'envoye' as const, followup_updated_at: new Date().toISOString() };
+    const updates = { [statusField]: 'en_attente' as const, followup_updated_at: new Date().toISOString() };
     await updateLeadData(lead.id, updates);
 
-    // Update active modal state
     if (activeSequenceLead && activeSequenceLead.id === lead.id) {
       setActiveSequenceLead((prev) => (prev ? { ...prev, ...updates } : null));
     }
 
-    showToast(`WhatsApp ouvert pour ${lead.first_name || 'le prospect'}. Statut ${step} marqué comme envoyé.`, 'success');
+    showToast(`WhatsApp est ouvert avec le message ${step} préparé. Après l'envoi réel, confirmez le statut « Envoyé » dans la fiche.`, 'info');
   };
 
   // Generate Entire Sequence (J1, J2, J3)
@@ -303,6 +310,7 @@ export const LeadsView: React.FC = () => {
   const handleToggleStepStatus = async (lead: Lead, step: 'J1' | 'J2' | 'J3') => {
     const statusField = `followup_status_${step.toLowerCase()}` as 'followup_status_j1' | 'followup_status_j2' | 'followup_status_j3';
     const current = (lead as any)[statusField] || 'a_envoyer';
+    // Manual confirmation is required: opening WhatsApp alone never sets "envoye".
     const nextStatus = current === 'envoye' ? 'a_envoyer' : 'envoye';
 
     const updates = {
@@ -351,11 +359,25 @@ export const LeadsView: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteLead(id);
-    setDeleteConfirmId(null);
-    if (activeSequenceLead?.id === id) setActiveSequenceLead(null);
-    if (detailLead?.id === id) setDetailLead(null);
+  const handleArchive = async (id: string) => {
+    try {
+      await updateLeadData(id, { is_archived: true, archived_at: new Date().toISOString() });
+      setArchiveConfirmId(null);
+      if (activeSequenceLead?.id === id) setActiveSequenceLead(null);
+      if (detailLead?.id === id) setDetailLead(null);
+      showToast('Prospect archivé. Son historique est conservé.', 'success');
+    } catch {
+      showToast("Impossible d'archiver ce prospect. Réessayez.", 'error');
+    }
+  };
+
+  const handleRestore = async (id: string) => {
+    try {
+      await updateLeadData(id, { is_archived: false, archived_at: '' });
+      showToast('Prospect restauré dans la liste active.', 'success');
+    } catch {
+      showToast('Impossible de restaurer ce prospect. Réessayez.', 'error');
+    }
   };
 
   const exportLeadsCsv = () => {
@@ -499,7 +521,17 @@ export const LeadsView: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={leadArchiveFilter}
+            onChange={(e) => setLeadArchiveFilter(e.target.value as 'active' | 'archived' | 'all')}
+            className="rounded-lg border border-neutral-800 bg-neutral-900 py-1.5 px-3 text-xs text-neutral-300 focus:border-amber-500 focus:outline-none cursor-pointer"
+            aria-label="Filtrer les prospects actifs ou archivés"
+          >
+            <option value="active">Prospects actifs</option>
+            <option value="archived">Prospects archivés</option>
+            <option value="all">Tous les prospects</option>
+          </select>
           <Filter className="h-3.5 w-3.5 text-neutral-500" />
           <select
             value={leadMagnetFilter}
@@ -771,11 +803,11 @@ export const LeadsView: React.FC = () => {
                           {/* Supprimer */}
                           <button
                             type="button"
-                            onClick={() => setDeleteConfirmId(lead.id)}
-                            className="rounded p-1 text-neutral-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
-                            title="Supprimer ce prospect"
+                            onClick={() => lead.is_archived ? handleRestore(lead.id) : setArchiveConfirmId(lead.id)}
+                            className="rounded p-1 text-neutral-500 hover:text-amber-400 hover:bg-amber-500/10 transition-colors cursor-pointer"
+                            title={lead.is_archived ? 'Restaurer ce prospect' : 'Archiver ce prospect'}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            {lead.is_archived ? <RotateCcw className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
                           </button>
                         </div>
                       </td>
@@ -960,6 +992,8 @@ export const LeadsView: React.FC = () => {
                             <Check className="h-3 w-3" />
                             <span>Envoyé</span>
                           </>
+                        ) : activeSequenceLead.followup_status_j1 === 'en_attente' ? (
+                          <span>Ouvert — à confirmer</span>
                         ) : (
                           <span>À envoyer</span>
                         )}
@@ -1107,6 +1141,8 @@ export const LeadsView: React.FC = () => {
                             <Check className="h-3 w-3" />
                             <span>Envoyé</span>
                           </>
+                        ) : activeSequenceLead.followup_status_j2 === 'en_attente' ? (
+                          <span>Ouvert — à confirmer</span>
                         ) : (
                           <span>À envoyer</span>
                         )}
@@ -1252,6 +1288,8 @@ export const LeadsView: React.FC = () => {
                             <Check className="h-3 w-3" />
                             <span>Envoyé</span>
                           </>
+                        ) : activeSequenceLead.followup_status_j3 === 'en_attente' ? (
+                          <span>Ouvert — à confirmer</span>
                         ) : (
                           <span>À envoyer</span>
                         )}
@@ -1461,26 +1499,26 @@ export const LeadsView: React.FC = () => {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteConfirmId && (
+      {/* Archive Confirmation Modal */}
+      {archiveConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-xl border border-neutral-800 bg-neutral-950 p-6 shadow-2xl">
-            <h3 className="font-display text-base font-bold text-white">Supprimer ce prospect ?</h3>
+            <h3 className="font-display text-base font-bold text-white">Archiver ce prospect ?</h3>
             <p className="mt-2 text-xs text-neutral-400">
-              Cette entrée et ses relances associées seront définitivement retirées de votre base de données.
+              Le prospect sera retiré de la liste active, mais son numéro, ses relances et son historique resteront conservés. Vous pourrez le restaurer à tout moment.
             </p>
             <div className="mt-5 flex justify-end gap-2.5">
               <button
-                onClick={() => setDeleteConfirmId(null)}
+                onClick={() => setArchiveConfirmId(null)}
                 className="rounded-lg border border-neutral-800 px-3.5 py-1.5 text-xs text-neutral-400 hover:bg-neutral-900 hover:text-white cursor-pointer"
               >
                 Annuler
               </button>
               <button
-                onClick={() => handleDelete(deleteConfirmId)}
+                onClick={() => handleArchive(archiveConfirmId)}
                 className="rounded-lg bg-red-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-red-500 cursor-pointer"
               >
-                Supprimer
+                Archiver
               </button>
             </div>
           </div>

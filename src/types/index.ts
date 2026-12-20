@@ -123,6 +123,9 @@ export interface Lead {
   followup_status_j1?: 'a_envoyer' | 'envoye' | 'en_attente';
   followup_status_j2?: 'a_envoyer' | 'envoye' | 'en_attente';
   followup_status_j3?: 'a_envoyer' | 'envoye' | 'en_attente';
+  // Soft archive: preserve the contact and follow-up history without deleting it.
+  is_archived?: boolean;
+  archived_at?: string;
 }
 
 export interface LeadMagnet {

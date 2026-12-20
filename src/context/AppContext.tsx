@@ -216,7 +216,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const unsubSettings = subscribeSettings((map) => {
       setSettings((prev) => ({ ...prev, ...map }));
-    });
+    }, isAdmin);
 
     const unsubVip = subscribeVipPack((vip) => {
       setVipPack(vip || null);
@@ -342,6 +342,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       key_points: productData.key_points || [],
       bonus: productData.bonus || '',
       audio_url: productData.audio_url || '',
+      audio_download_url: productData.audio_download_url || '',
       product_url: productData.product_url || `/produits/${slug}`,
       is_best_seller: Boolean(productData.is_best_seller),
       is_active: productData.is_active !== false,
@@ -526,16 +527,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw err;
     }
 
-    // Accidental duplicate prevention:
-    // If the exact same contact already requested the exact same lead magnet, avoid duplicate creation while still providing download
+    // Admin-side convenience check. The deterministic Firestore ID below is the
+    // authoritative duplicate guard for public visitors, who cannot read private leads.
     const existingDup = leads.find((l) => {
       const lDigits = (l.whatsapp || l.phone || '').replace(/[^0-9]/g, '');
-      const lName = (l.first_name || l.name || '').trim().toLowerCase();
-      return (
-        lDigits === digits &&
-        lName === firstName.toLowerCase() &&
-        l.lead_magnet_id === leadMagnetId
-      );
+      return lDigits === digits && (l.lead_magnet_id || null) === leadMagnetId;
     });
 
     const lm = leadMagnets.find((m) => m.id === leadMagnetId);
@@ -547,8 +543,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: true, download_url: downloadUrl, lead: existingDup };
     }
 
-    // 1. Stable, collision-free Firestore ID
-    const stableId = leadData.id || `lead-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+    // 1. Deterministic private ID: same normalized WhatsApp + same Lead Magnet
+    // always targets the same document. Public Firestore rules permit create only,
+    // so a repeat submission cannot overwrite or create a second copy.
+    let stableId = leadData.id;
+    if (!stableId) {
+      if (!globalThis.crypto?.subtle) {
+        throw new Error("La vérification anti-doublon sécurisée n'est pas disponible sur cet appareil. Rechargez la page puis réessayez.");
+      }
+      const dedupeKey = `${digits}|${leadMagnetId || 'no-lead-magnet'}`;
+      const digest = await globalThis.crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(dedupeKey)
+      );
+      const hash = Array.from(new Uint8Array(digest))
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('');
+      stableId = `lead-${hash}`;
+    }
     const now = new Date();
     const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
@@ -582,7 +594,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       savedLead = await createLeadInFirestore(leadPayload);
     } catch (firestoreErr: any) {
       console.error('[Firestore] Échec critique d\'enregistrement du prospect:', firestoreErr);
-      const userMsg = 'Impossible d\'enregistrer le prospect dans Firestore. Vérifiez votre connexion et vos permissions.';
+      const firestoreMessage = String(firestoreErr?.message || '');
+      const mayBeDuplicate = firestoreErr?.code === 'permission-denied' ||
+        firestoreMessage.includes('permission-denied') ||
+        firestoreMessage.includes('Missing or insufficient permissions');
+      const userMsg = mayBeDuplicate
+        ? "Cette demande n'a pas pu être enregistrée. Ce numéro a peut-être déjà demandé cette ressource. Si c'est votre première demande, l'équipe doit vérifier les règles d'accès Firestore."
+        : 'Impossible d\'enregistrer le prospect dans Firestore. Vérifiez votre connexion et réessayez.';
       showToast(userMsg, 'error');
       throw new Error(userMsg);
     }
