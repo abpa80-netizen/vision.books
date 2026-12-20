@@ -5,10 +5,13 @@ import {
   getDoc,
   setDoc,
   deleteDoc,
+  deleteField,
+  updateDoc,
   onSnapshot,
   query,
   where,
   orderBy,
+  documentId,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
@@ -58,15 +61,44 @@ export function subscribeProducts(
 
   return onSnapshot(
     q,
-    (snapshot) => {
+    async (snapshot) => {
+      const privateById = new Map<string, string>();
+
+      if (isAdmin) {
+        try {
+          // Private download URLs live in a separate collection readable only by admins.
+          const privateSnapshot = await getDocs(collection(db, 'product_private'));
+          privateSnapshot.forEach((privateDoc) => {
+            const value = privateDoc.data().audio_download_url;
+            if (typeof value === 'string' && value.trim()) privateById.set(privateDoc.id, value);
+          });
+
+          // One-time, idempotent migration of legacy URLs out of public product documents.
+          for (const productDoc of snapshot.docs) {
+            const legacyUrl = productDoc.data().audio_download_url;
+            if (typeof legacyUrl === 'string' && legacyUrl.trim()) {
+              await setDoc(doc(db, 'product_private', productDoc.id), {
+                audio_download_url: legacyUrl,
+                updated_at: new Date().toISOString(),
+              }, { merge: true });
+              await updateDoc(productDoc.ref, { audio_download_url: deleteField() });
+              privateById.set(productDoc.id, legacyUrl);
+            }
+          }
+        } catch (error) {
+          console.error('[Firestore] Private product data migration failed:', error);
+          // Do not expose legacy values to the admin UI if migration cannot complete.
+        }
+      }
+
       const items: Product[] = [];
       snapshot.forEach((d) => {
         const data = d.data();
+        const { audio_download_url: _legacyPrivateUrl, ...publicData } = data;
         items.push({
           id: d.id,
-          ...data,
-          // CRITICAL: Ensure private audio download URL is never delivered to public clients
-          audio_download_url: isAdmin ? data.audio_download_url || '' : '',
+          ...publicData,
+          audio_download_url: isAdmin ? privateById.get(d.id) || '' : '',
         } as Product);
       });
       callback(items);
@@ -79,11 +111,24 @@ export function subscribeProducts(
 
 export async function saveProductToFirestore(product: Product): Promise<void> {
   const docRef = doc(db, COLLECTIONS.PRODUCTS, product.id);
-  const payload = sanitizeForFirestore({
-    ...product,
-    updated_at: new Date().toISOString(),
-  });
+  const privateDocRef = doc(db, 'product_private', product.id);
+  const { audio_download_url, ...publicProduct } = product;
+
   try {
+    // Save or remove the private URL before publishing the public product document.
+    if (typeof audio_download_url === 'string' && audio_download_url.trim()) {
+      await setDoc(privateDocRef, {
+        audio_download_url: audio_download_url.trim(),
+        updated_at: new Date().toISOString(),
+      }, { merge: true });
+    } else {
+      await deleteDoc(privateDocRef);
+    }
+
+    const payload = sanitizeForFirestore({
+      ...publicProduct,
+      updated_at: new Date().toISOString(),
+    });
     await setDoc(docRef, payload, { merge: true });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `${COLLECTIONS.PRODUCTS}/${product.id}`);
@@ -409,23 +454,43 @@ export async function deleteBlogPostFromFirestore(id: string): Promise<void> {
 // ----------------------------------------------------
 // 7. SETTINGS
 // ----------------------------------------------------
-export function subscribeSettings(callback: (settings: Record<string, string>) => void): () => void {
+const PUBLIC_SETTING_KEYS = [
+  'whatsapp_number',
+  'platform_name',
+  'tagline',
+  'support_email',
+  'currency',
+];
+
+export function subscribeSettings(
+  callback: (settings: Record<string, string>) => void,
+  isAdmin = false
+): () => void {
   const colRef = collection(db, COLLECTIONS.SETTINGS);
+  // Firestore rules are not filters: public clients must query only explicitly public document IDs.
+  const settingsQuery = isAdmin
+    ? colRef
+    : query(colRef, where(documentId(), 'in', PUBLIC_SETTING_KEYS));
 
   return onSnapshot(
-    colRef,
+    settingsQuery,
     (snapshot) => {
       const map: Record<string, string> = {};
       snapshot.forEach((d) => {
         const data = d.data();
-        if (data.key && data.value !== undefined) {
-          map[data.key] = data.value;
+        // The document ID is the canonical setting key. Keep compatibility
+        // with older documents that may not contain a redundant "key" field.
+        const key = typeof data.key === 'string' && data.key.trim() ? data.key : d.id;
+        if (typeof data.value === 'string') {
+          map[key] = data.value;
         }
       });
       callback(map);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.GET, COLLECTIONS.SETTINGS);
+      // Settings are non-critical for rendering. Preserve the app defaults
+      // instead of throwing from the realtime listener and disrupting the UI.
+      console.error('[Firestore] subscribeSettings error:', error);
     }
   );
 }
@@ -447,18 +512,32 @@ export async function saveSettingToFirestore(key: string, value: string): Promis
 // ----------------------------------------------------
 // 8. VIP PACK
 // ----------------------------------------------------
-export function subscribeVipPack(callback: (vipPack: VipPack) => void): () => void {
-  const docRef = doc(db, COLLECTIONS.VIP_PACKS, 'default');
+export function subscribeVipPack(
+  callback: (vipPack: VipPack | null) => void,
+  isAdmin = false
+): () => void {
+  const colRef = collection(db, COLLECTIONS.VIP_PACKS);
+  // Public listeners request only the active default pack. Admins can also
+  // inspect an inactive pack in order to edit or reactivate it.
+  const vipQuery = isAdmin
+    ? query(colRef, where(documentId(), '==', 'default'))
+    : query(
+        colRef,
+        where(documentId(), '==', 'default'),
+        where('is_active', '==', true)
+      );
 
   return onSnapshot(
-    docRef,
+    vipQuery,
     (snapshot) => {
-      if (snapshot.exists()) {
-        callback({ id: snapshot.id, ...snapshot.data() } as VipPack);
-      }
+      const activePack = snapshot.docs[0];
+      callback(activePack ? ({ id: activePack.id, ...activePack.data() } as VipPack) : null);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.GET, `${COLLECTIONS.VIP_PACKS}/default`);
+      // A VIP listener failure must not take down the public storefront.
+      // Keep the error visible in diagnostics while rendering the section as unavailable.
+      console.error('[Firestore] subscribeVipPack error:', error);
+      callback(null);
     }
   );
 }
