@@ -12,7 +12,7 @@ async function getCertificates(): Promise<Record<string, string>> {
   if (!response.ok) throw new Error('Impossible de vérifier la signature Firebase.');
   const keys = await response.json() as Record<string, string>;
   const cacheControl = response.headers.get('cache-control') || '';
-  const maxAge = Number(cacheControl.match(/max-age=(\\d+)/)?.[1] || 300);
+  const maxAge = Number(cacheControl.match(/max-age=(\d+)/)?.[1] || 300);
   certCache = { keys, expiresAt: Date.now() + Math.min(maxAge, 3600) * 1000 };
   return keys;
 }
