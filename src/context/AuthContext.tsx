@@ -43,7 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(currentUser);
 
       try {
-        const isMasterEmail = currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        const isMasterEmail = currentUser.emailVerified && currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
         // Check if admin record exists in Firestore admins collection
         let adminExists = false;
