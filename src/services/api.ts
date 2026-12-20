@@ -196,7 +196,7 @@ export const api = {
   },
 
   async getLeadMagnet(idOrSlug: string): Promise<any> {
-    const res = await fetch(`/api/lead-magnets/${encodeURIComponent(idOrSlug)}`);
+    const res = await fetch(`/api/lead-magnet?id=${encodeURIComponent(idOrSlug)}`);
     if (!res.ok) throw new Error('Erreur lors de la récupération du Lead Magnet');
     return res.json();
   },
