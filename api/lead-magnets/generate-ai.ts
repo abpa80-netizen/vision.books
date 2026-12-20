@@ -1,3 +1,4 @@
+import { requireAdmin } from '../_lib/requireAdmin';
 import { GoogleGenAI } from '@google/genai';
 
 const FIELDS = ['title','subtitle','hook','description','benefits','key_points','visitor_content','short_pitch','cta_text','share_caption','social_post','landing_text','curiosity_hook'];
@@ -22,6 +23,8 @@ function fallback(title: string, topic: string, audience: string) {
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Utilisez POST.' }); }
+  if (!(await requireAdmin(req, res))) return;
+
   try {
     const b = req.body || {};
     const title = String(b.title || '').trim(), topic = String(b.topic || b.title || '').trim();
