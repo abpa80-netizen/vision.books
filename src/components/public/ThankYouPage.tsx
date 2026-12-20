@@ -117,17 +117,21 @@ export const ThankYouPage: React.FC = () => {
 
           {/* Heading */}
           <h1 className="mt-6 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            {leadInfo.firstName
-              ? `Félicitations ${leadInfo.firstName} !`
-              : 'Félicitations ! Votre accès est débloqué !'}
+            {leadInfo.downloadUrl
+              ? (leadInfo.firstName ? `Félicitations ${leadInfo.firstName} !` : 'Félicitations ! Votre accès est débloqué !')
+              : 'Aucune ressource détectée'}
           </h1>
 
           <p className="mt-2 text-sm leading-relaxed text-neutral-300">
-            Votre ressource{' '}
-            <span className="font-semibold text-amber-400">
-              {leadInfo.leadMagnetTitle || 'exclusive'}
-            </span>{' '}
-            a été transmise et le téléchargement a été initié automatiquement.
+            {leadInfo.downloadUrl ? (
+              <>Votre ressource{' '}
+                <span className="font-semibold text-amber-400">
+                  {leadInfo.leadMagnetTitle || 'exclusive'}
+                </span>{' '}
+                a été transmise et le téléchargement a été initié automatiquement.</>
+            ) : (
+              "Aucune confirmation de téléchargement n'a été trouvée. Retournez au catalogue pour sélectionner votre ressource."
+            )}
           </p>
 
           {/* Fallback Download Trigger Box */}
