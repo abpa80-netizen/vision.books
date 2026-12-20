@@ -56,32 +56,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 5. Leads collection (Confidentiality: Public can create minimal requests, only admin can read/manage)
+    // 5. Leads collection
+    // Public registrations go through the validated server endpoint using Admin credentials.
+    // Direct client writes are disabled to prevent duplicate-ID enumeration and bypasses.
     match /leads/{leadId} {
-      allow create: if
-        request.resource.data.keys().hasOnly([
-          'id', 'first_name', 'whatsapp', 'lead_magnet_id', 'lead_magnet_title',
-          'source', 'created_at', 'date', 'time', 'status', 'name', 'phone',
-          'createdAt', 'followup_j1', 'followup_j2', 'followup_j3',
-          'followup_generated_at', 'followup_updated_at',
-          'followup_status_j1', 'followup_status_j2', 'followup_status_j3'
-        ]) &&
-        request.resource.data.first_name is string &&
-        request.resource.data.first_name.size() > 0 &&
-        request.resource.data.first_name.size() <= 80 &&
-        request.resource.data.whatsapp is string &&
-        request.resource.data.whatsapp.size() >= 8 &&
-        request.resource.data.whatsapp.size() <= 32 &&
-        request.resource.data.status == 'nouveau' &&
-        request.resource.data.followup_j1 == '' &&
-        request.resource.data.followup_j2 == '' &&
-        request.resource.data.followup_j3 == '' &&
-        request.resource.data.followup_generated_at == '' &&
-        request.resource.data.followup_updated_at == '' &&
-        request.resource.data.followup_status_j1 == 'a_envoyer' &&
-        request.resource.data.followup_status_j2 == 'a_envoyer' &&
-        request.resource.data.followup_status_j3 == 'a_envoyer';
-      allow read, update, delete: if isAdmin();
+      allow read, create, update, delete: if isAdmin();
     }
 
     // 6. Testimonials collection
