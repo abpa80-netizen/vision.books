@@ -478,14 +478,19 @@ export function subscribeSettings(
       const map: Record<string, string> = {};
       snapshot.forEach((d) => {
         const data = d.data();
-        if (data.key && data.value !== undefined) {
-          map[data.key] = data.value;
+        // The document ID is the canonical setting key. Keep compatibility
+        // with older documents that may not contain a redundant "key" field.
+        const key = typeof data.key === 'string' && data.key.trim() ? data.key : d.id;
+        if (typeof data.value === 'string') {
+          map[key] = data.value;
         }
       });
       callback(map);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.GET, COLLECTIONS.SETTINGS);
+      // Settings are non-critical for rendering. Preserve the app defaults
+      // instead of throwing from the realtime listener and disrupting the UI.
+      console.error('[Firestore] subscribeSettings error:', error);
     }
   );
 }
