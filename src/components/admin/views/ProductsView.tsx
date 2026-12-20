@@ -87,14 +87,20 @@ export const ProductsView: React.FC = () => {
   const [urgencyText, setUrgencyText] = useState('');
   const [urgencyBadge, setUrgencyBadge] = useState('Offre limitée');
 
-  const handleCopyLink = (textToCopy: string, successMsg = 'Lien copié dans le presse-papier !') => {
+  const handleCopyLink = async (textToCopy: string, successMsg = 'Lien copié dans le presse-papier !') => {
     if (!textToCopy) {
       showToast('Aucun lien à copier.', 'error');
       return;
     }
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(textToCopy);
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        throw new Error('La copie automatique n’est pas disponible sur cet appareil.');
+      }
+      await navigator.clipboard.writeText(textToCopy);
       showToast(successMsg, 'success');
+    } catch (error) {
+      console.error('Clipboard copy failed:', error);
+      showToast('Copie impossible. Maintenez le lien appuyé pour le copier manuellement.', 'error');
     }
   };
 

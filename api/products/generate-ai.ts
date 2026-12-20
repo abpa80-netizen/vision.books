@@ -1,7 +1,10 @@
+import { requireAdmin } from '../_lib/requireAdmin';
 import { GoogleGenAI } from '@google/genai';
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Utilisez POST.' }); }
+  if (!(await requireAdmin(req, res))) return;
+
   try {
     const b = req.body || {};
     const title = String(b.title || '').trim(), author = String(b.author || '').trim();
@@ -15,7 +18,7 @@ export default async function handler(req: any, res: any) {
     const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
     if (key) {
       const ai = new GoogleGenAI({ apiKey: key });
-      for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+      for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
         try {
           const out = await ai.models.generateContent({ model, contents: prompt, config: { responseMimeType: 'application/json', temperature: 0.65 } });
           if (out.text) { const parsed = JSON.parse(out.text.trim()); if (parsed.full_description && parsed.short_description) { data = parsed; break; } }
