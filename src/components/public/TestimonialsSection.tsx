@@ -1,107 +1,25 @@
 import React from 'react';
-import { Star, Quote, CheckCircle, ShieldCheck } from 'lucide-react';
+import { Star, Quote, CheckCircle, ShieldCheck, ChevronLeft, ChevronRight, MessageSquarePlus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-
 export const TestimonialsSection: React.FC = () => {
-  const { testimonials } = useApp();
-
-  const activeTestimonials = testimonials.filter((t) => t.is_active !== false);
-
-  if (activeTestimonials.length === 0) return null;
-
-  return (
-    <section id="temoignages" className="border-b border-neutral-800 bg-neutral-900/30 py-12 sm:py-14">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400">
-            <ShieldCheck className="h-3.5 w-3.5 text-amber-400" />
-            <span>Retours d'Expérience Vérifiés</span>
-          </div>
-          <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            Ce Que Disent Nos Auditeurs
-          </h2>
-          <p className="mt-3 text-xs sm:text-sm text-neutral-400 leading-relaxed">
-            Entrepreneurs, investisseurs et cadres dirigeants partagent l'impact concret des condensés VISION BOOKS dans leurs décisions.
-          </p>
-        </div>
-
-        {/* Testimonials Grid */}
-        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {activeTestimonials.map((item) => {
-            const stars = item.rating ?? 5;
-            const avatar = item.avatar_url || item.avatarUrl;
-            const bookTitle = item.audiobook_title || item.audiobookTitle;
-
-            return (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-neutral-800 bg-neutral-950 p-5 shadow-sm hover:border-neutral-700 transition-colors"
-              >
-                <div>
-                  {/* Rating stars & Quote icon */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1">
-                      {[...Array(5)].map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`h-3.5 w-3.5 ${
-                            i < stars
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'fill-neutral-800 text-neutral-800'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <Quote className="h-4 w-4 text-neutral-700" />
-                  </div>
-
-                  <p className="mt-3 text-xs leading-relaxed text-neutral-300 italic">
-                    "{item.content}"
-                  </p>
-
-                  {bookTitle && (
-                    <div className="mt-4 rounded-lg bg-neutral-900/90 border border-neutral-850 px-2.5 py-1.5 text-[11px] text-amber-400">
-                      Livre : <span className="text-white font-medium truncate block">{bookTitle}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Author info */}
-                <div className="mt-4 flex items-center gap-3 border-t border-neutral-850 pt-4">
-                  {avatar ? (
-                    <img
-                      src={avatar}
-                      alt={item.name}
-                      className="h-10 w-10 shrink-0 rounded-full object-cover border border-amber-500/30"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500/20 to-neutral-800 text-xs font-bold text-amber-400 border border-amber-500/30">
-                      {item.name
-                        .split(' ')
-                        .map((n) => n[0])
-                        .join('')
-                        .slice(0, 2)}
-                    </div>
-                  )}
-
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1">
-                      <p className="truncate text-xs font-bold text-white">{item.name}</p>
-                      <CheckCircle className="h-3 w-3 text-amber-500 shrink-0" />
-                    </div>
-                    {(item.role || item.company) && (
-                      <p className="truncate text-[10px] text-neutral-400">
-                        {item.role}
-                        {item.company ? ` · ${item.company}` : ''}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
+ const {testimonials,addTestimonial,showToast}=useApp();
+ const items=testimonials.filter(t=>t.is_active===true);
+ const [index,setIndex]=React.useState(0),[paused,setPaused]=React.useState(false),[formOpen,setFormOpen]=React.useState(false);
+ const [name,setName]=React.useState(''),[role,setRole]=React.useState(''),[content,setContent]=React.useState(''),[rating,setRating]=React.useState(5),[sending,setSending]=React.useState(false);
+ React.useEffect(()=>{if(paused||items.length<2)return;const timer=window.setInterval(()=>setIndex(i=>(i+1)%items.length),5000);return()=>window.clearInterval(timer);},[paused,items.length]);
+ React.useEffect(()=>{setIndex(i=>items.length?i%items.length:0);},[items.length]);
+ const submit=async(e:React.FormEvent)=>{e.preventDefault();if(!name.trim()||content.trim().length<12){showToast('Indiquez votre nom et un commentaire d’au moins 12 caractères.','error');return;}setSending(true);try{await addTestimonial({name:name.trim(),role:role.trim(),content:content.trim(),rating,is_active:false});setName('');setRole('');setContent('');setRating(5);setFormOpen(false);showToast('Merci ! Votre commentaire sera publié après validation.');}catch{showToast('Envoi impossible pour le moment. Réessayez plus tard.','error');}finally{setSending(false);}};
+ const item=items[index];
+ return <section id="temoignages" className="border-b border-neutral-800 bg-neutral-900/30 py-8 sm:py-10"><div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+ <div className="mx-auto max-w-2xl text-center"><div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400"><ShieldCheck className="h-3.5 w-3.5"/>Retours d'expérience</div><h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Ce Que Disent Nos Auditeurs</h2><p className="mt-2 text-sm leading-relaxed text-neutral-400">Entrepreneurs, investisseurs et cadres dirigeants partagent l'impact concret des condensés VISION BOOKS dans leurs décisions.</p></div>
+ {item?<div className="mt-6" onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)} onFocusCapture={()=>setPaused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setPaused(false);}}><article className="mx-auto max-w-2xl rounded-2xl border border-neutral-800 bg-neutral-950 p-6 shadow-lg sm:p-8"><div className="flex items-center justify-between"><div className="flex gap-1">{[1,2,3,4,5].map(n=><Star key={n} className={'h-4 w-4 '+(n<=(item.rating||5)?'fill-amber-400 text-amber-400':'text-neutral-700')}/>)}</div><Quote className="h-5 w-5 text-neutral-600"/></div><p className="mt-4 text-sm leading-relaxed text-neutral-200 italic">« {item.content} »</p><div className="mt-5 flex items-center justify-between gap-3 border-t border-neutral-800 pt-4"><div className="min-w-0"><div className="flex items-center gap-1 text-sm font-bold text-white"><span className="truncate">{item.name}</span><CheckCircle className="h-3.5 w-3.5 shrink-0 text-amber-500"/></div><p className="text-xs text-neutral-400">{[item.role,item.company].filter(Boolean).join(' · ')}</p></div><span className="shrink-0 text-xs text-amber-400">{index+1} / {items.length}</span></div></article>
+ {items.length>1&&<div className="mt-4 flex items-center justify-center gap-4"><button aria-label="Témoignage précédent" onClick={()=>setIndex(i=>(i-1+items.length)%items.length)} className="rounded-full border border-neutral-700 p-2 text-neutral-300 hover:border-amber-500"><ChevronLeft className="h-4 w-4"/></button><div className="flex gap-1.5">{items.map((t,i)=><button key={t.id} aria-label={'Afficher le témoignage '+(i+1)} onClick={()=>setIndex(i)} className={'h-1.5 rounded-full '+(i===index?'w-6 bg-amber-400':'w-1.5 bg-neutral-700')}/>)}</div><button aria-label="Témoignage suivant" onClick={()=>setIndex(i=>(i+1)%items.length)} className="rounded-full border border-neutral-700 p-2 text-neutral-300 hover:border-amber-500"><ChevronRight className="h-4 w-4"/></button></div>}</div>:<p className="mt-6 text-center text-sm text-neutral-500">Les témoignages validés apparaîtront ici.</p>}
+ <div className="mt-7 text-center"><button type="button" onClick={()=>setFormOpen(v=>!v)} className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 px-5 py-2.5 text-sm font-semibold text-amber-400 hover:bg-amber-500/10"><MessageSquarePlus className="h-4 w-4"/>{formOpen?'Fermer le formulaire':'Laisser un commentaire'}</button></div>
+ {formOpen&&<form onSubmit={submit} className="mx-auto mt-5 max-w-xl rounded-2xl border border-neutral-800 bg-neutral-950 p-5 text-left"><h3 className="text-base font-semibold text-white">Votre expérience compte</h3><p className="mt-1 text-xs text-neutral-400">Votre commentaire sera soumis à validation avant publication.</p>
+ <label className="mt-4 block text-xs font-medium text-neutral-300">Nom ou prénom *</label><input required maxLength={80} value={name} onChange={e=>setName(e.target.value)} className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-sm text-white"/>
+ <label className="mt-3 block text-xs font-medium text-neutral-300">Profession (facultatif)</label><input maxLength={100} value={role} onChange={e=>setRole(e.target.value)} className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-sm text-white"/>
+ <label className="mt-3 block text-xs font-medium text-neutral-300">Votre note</label><div className="mt-2 flex gap-2">{[1,2,3,4,5].map(n=><button key={n} type="button" aria-label={n+' étoiles'} onClick={()=>setRating(n)}><Star className={'h-6 w-6 '+(n<=rating?'fill-amber-400 text-amber-400':'text-neutral-700')}/></button>)}</div>
+ <label className="mt-3 block text-xs font-medium text-neutral-300">Votre commentaire *</label><textarea required minLength={12} maxLength={1000} rows={4} value={content} onChange={e=>setContent(e.target.value)} className="mt-1 w-full resize-y rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-sm text-white" placeholder="Partagez ce que VISION BOOKS vous a apporté..."/>
+ <button disabled={sending} type="submit" className="mt-4 w-full rounded-lg bg-amber-500 px-4 py-3 text-sm font-bold text-neutral-950 hover:bg-amber-400 disabled:opacity-50">{sending?'Envoi en cours…':'Envoyer mon commentaire'}</button></form>}
+ </div></section>;
 };
