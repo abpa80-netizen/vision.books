@@ -7,6 +7,7 @@ export interface Category {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  is_demo?: boolean;
   // Optional convenience fields
   productCount?: number;
   featured?: boolean;
@@ -34,6 +35,7 @@ export interface Product {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  is_demo?: boolean;
 
   // Compatibility / convenience fields
   coverUrl?: string;
