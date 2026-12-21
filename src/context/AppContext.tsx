@@ -194,13 +194,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Firestore starts empty by design. Never auto-insert demo catalogue data.
 
     // 2. Real-time Firestore Listeners
-    const unsubProds = subscribeProducts((items) => {
-      setProducts(items);
-    }, isAdmin);
+    let unsubProds = () => {};
+    let unsubCats = () => {};
+    let catalogRequestCancelled = false;
 
-    const unsubCats = subscribeCategories((items) => {
-      setCategories(items);
-    }, isAdmin);
+    const useSupabaseDemoCatalog =
+      import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true' && !isAdmin;
+
+    if (useSupabaseDemoCatalog) {
+      fetch('/api/catalog', { method: 'GET', headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Catalogue Supabase indisponible (${response.status}).`);
+          return response.json();
+        })
+        .then((data) => {
+          if (catalogRequestCancelled) return;
+          if (!Array.isArray(data.categories) || !Array.isArray(data.products) || data.source !== 'supabase') {
+            throw new Error('Format de catalogue Supabase invalide.');
+          }
+          setCategories(data.categories);
+          setProducts(data.products);
+        })
+        .catch((error) => {
+          console.error('[Supabase] Catalogue Preview indisponible, retour à Firebase :', error);
+          if (catalogRequestCancelled) return;
+          unsubProds = subscribeProducts((items) => setProducts(items), false);
+          unsubCats = subscribeCategories((items) => setCategories(items), false);
+        });
+    } else {
+      unsubProds = subscribeProducts((items) => {
+        setProducts(items);
+      }, isAdmin);
+
+      unsubCats = subscribeCategories((items) => {
+        setCategories(items);
+      }, isAdmin);
+    }
 
     const unsubLms = subscribeLeadMagnets((items) => {
       setLeadMagnets(items);
@@ -247,6 +276,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Firestore listeners provide the initial data and live updates.
 
     return () => {
+      catalogRequestCancelled = true;
       unsubProds();
       unsubCats();
       unsubLms();
