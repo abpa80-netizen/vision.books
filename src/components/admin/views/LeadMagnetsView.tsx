@@ -62,6 +62,35 @@ export const LeadMagnetsView: React.FC = () => {
 
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
+  const handleExportForMigration = () => {
+    if (!leadMagnets.length) {
+      showToast('Aucun Lead Magnet à exporter depuis Firebase.', 'info');
+      return;
+    }
+
+    // Export the exact admin-visible Firestore documents without changing either database.
+    const payload = {
+      format: 'vision-books-lead-magnets',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      source: 'firebase-firestore',
+      count: leadMagnets.length,
+      records: leadMagnets,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `vision-books-lead-magnets-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Export préparé : ${leadMagnets.length} Lead Magnet(s). Aucune donnée n'a été modifiée.`, 'success');
+  };
+
   const handleCopyShareLink = (slug: string) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const fullUrl = `${origin}/lead-magnet/${slug}`;
@@ -217,13 +246,24 @@ export const LeadMagnetsView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={openCreateModal}
-          className="flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-xs font-semibold text-neutral-950 hover:bg-amber-400 transition-colors shadow-lg shadow-amber-500/10"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Nouveau Lead Magnet</span>
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            onClick={handleExportForMigration}
+            disabled={leadMagnets.length === 0}
+            className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
+            title="Télécharger une copie JSON des Lead Magnets actuellement chargés depuis Firebase"
+          >
+            <Download className="h-4 w-4" />
+            <span>Exporter pour migration ({leadMagnets.length})</span>
+          </button>
+          <button
+            onClick={openCreateModal}
+            className="flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-xs font-semibold text-neutral-950 hover:bg-amber-400 transition-colors shadow-lg shadow-amber-500/10"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Nouveau Lead Magnet</span>
+          </button>
+        </div>
       </div>
 
       {/* Stats Summary Cards */}
