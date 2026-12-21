@@ -38,7 +38,6 @@ const DEMO_COVER_MAP: Record<string, string> = {
   '/assets/images/cover_mindset_power_1790615556990.jpg': mindsetPowerCover,
 };
 const resolveProductCover = (cover?: string) => (cover && DEMO_COVER_MAP[cover]) || cover || '';
-import { api } from '../../services/api';
 import { trackProductView, trackWhatsAppClick } from '../../services/analytics';
 
 interface ProductDetailPageProps {
@@ -46,7 +45,7 @@ interface ProductDetailPageProps {
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) => {
-  const { products, categories, settings, navigateTo, showToast } = useApp();
+  const { products, categories, navigateTo, showToast } = useApp();
 
   // Find product by slug or id
   const product = useMemo(() => {
