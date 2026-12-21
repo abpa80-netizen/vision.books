@@ -1,4 +1,12 @@
 import { Category, Product, VipPack, Lead, LeadMagnetMarketingContent, CategorySuggestion } from '../types';
+import { auth } from '../lib/firebase';
+
+async function getAdminAuthHeaders(): Promise<Record<string, string>> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Connectez-vous à votre compte administrateur.');
+  const token = await user.getIdToken();
+  return { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+}
 
 export const api = {
   // File / Image upload
@@ -148,7 +156,7 @@ export const api = {
   }> {
     const res = await fetch('/api/products/generate-ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getAdminAuthHeaders(),
       body: JSON.stringify(params),
     });
     if (!res.ok) {
@@ -169,7 +177,7 @@ export const api = {
   }): Promise<LeadMagnetMarketingContent> {
     const res = await fetch('/api/lead-magnets/generate-ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getAdminAuthHeaders(),
       body: JSON.stringify(params),
     });
     if (!res.ok) {
@@ -188,7 +196,7 @@ export const api = {
   },
 
   async getLeadMagnet(idOrSlug: string): Promise<any> {
-    const res = await fetch(`/api/lead-magnets/${encodeURIComponent(idOrSlug)}`);
+    const res = await fetch(`/api/lead-magnet?id=${encodeURIComponent(idOrSlug)}`);
     if (!res.ok) throw new Error('Erreur lors de la récupération du Lead Magnet');
     return res.json();
   },
@@ -318,7 +326,7 @@ export const api = {
   }> {
     const res = await fetch('/api/leads/generate-sequence', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getAdminAuthHeaders(),
       body: JSON.stringify(params),
     });
     if (!res.ok) {
