@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Category, Product, Testimonial, BlogPost, Lead, LeadMagnet, AdminTab, VipPack } from '../types';
 import { useAuth } from './AuthContext';
+import { api } from '../services/api';
 import {
   subscribeProducts,
   saveProductToFirestore,
@@ -633,15 +634,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       followup_status_j3: leadData.followup_status_j3 || 'a_envoyer',
     };
 
-    // 2. CRITICAL : Enregistrement Firestore avec attente de confirmation
+    // 2. Enregistrer d'abord dans Supabase via une API serveur protégée.
+    // La clé service_role ne quitte jamais le serveur Vercel.
+    let supabaseSaved = false;
+    if (import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true') {
+      try {
+        await api.createLead({
+          id: stableId,
+          first_name: firstName,
+          whatsapp,
+          lead_magnet_id: leadMagnetId,
+          lead_magnet_title: leadMagnetTitle,
+          source,
+        });
+        supabaseSaved = true;
+      } catch (supabaseErr: any) {
+        console.error('[Supabase] Échec critique de capture du prospect:', supabaseErr);
+        throw new Error(supabaseErr.message || 'Impossible d’enregistrer votre inscription. Veuillez réessayer.');
+      }
+    }
+
+    // 3. Conserver Firebase en double écriture pendant la migration.
     let savedLead: Lead;
     try {
       savedLead = await createLeadInFirestore(leadPayload);
     } catch (firestoreErr: any) {
-      console.error('[Firestore] Échec critique d\'enregistrement du prospect:', firestoreErr);
-      const userMsg = 'Impossible d\'enregistrer le prospect dans Firestore. Vérifiez votre connexion et vos permissions.';
-      showToast(userMsg, 'error');
-      throw new Error(userMsg);
+      console.error('[Firestore] Échec d\'enregistrement du prospect:', firestoreErr);
+      if (!supabaseSaved) {
+        const userMsg = 'Impossible d\'enregistrer le prospect. Vérifiez votre connexion et réessayez.';
+        showToast(userMsg, 'error');
+        throw new Error(userMsg);
+      }
+      // Supabase est la source de capture validée; conserver l'accès au téléchargement
+      // même si l'ancienne sauvegarde Firebase échoue pendant la migration.
+      savedLead = leadPayload as Lead;
+      showToast('Prospect enregistré dans Supabase. Synchronisation Firebase à vérifier.', 'info');
     }
 
 
