@@ -12,11 +12,6 @@ import {
   subscribeLeadMagnets,
   saveLeadMagnetToFirestore,
   deleteLeadMagnetFromFirestore,
-  subscribeLeads,
-  getLeadsFromFirestore,
-  createLeadInFirestore,
-  updateLeadInFirestore,
-  deleteLeadFromFirestore,
   subscribeTestimonials,
   saveTestimonialToFirestore,
   deleteTestimonialFromFirestore,
@@ -520,32 +515,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateLeadStatus = async (id: string, status: Lead['status']): Promise<void> => {
-    setLeads((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, status } : l))
-    );
-    try {
-      await updateLeadInFirestore(id, { status });
-      showToast('Statut du prospect mis à jour dans Firestore.', 'success');
-    } catch (e) {
-      console.warn('Could not update status in Firestore:', e);
-    }
+    if (!user) throw new Error('Session administrateur expirée. Reconnectez-vous.');
+    const idToken = await user.getIdToken();
+    const updated = await api.updateLead(id, { status }, idToken);
+    setLeads((prev) => prev.map((lead) => lead.id === id ? { ...lead, ...updated } : lead));
+    showToast('Statut du prospect mis à jour dans Supabase.', 'success');
   };
 
   const updateLeadData = async (id: string, updates: Partial<Lead>): Promise<void> => {
-    // 1. Optimistic local update
-    setLeads((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, ...updates } : l))
-    );
-
-    // 2. Persist in Firestore with write confirmation
-    try {
-      await updateLeadInFirestore(id, updates);
-    } catch (e: any) {
-      console.error('[Firestore] Échec de mise à jour du prospect:', e);
-      showToast('Erreur lors de la sauvegarde du prospect dans Firestore.', 'error');
-      throw e;
-    }
-
+    if (!user) throw new Error('Session administrateur expirée. Reconnectez-vous.');
+    const idToken = await user.getIdToken();
+    const updated = await api.updateLead(id, updates, idToken);
+    setLeads((prev) => prev.map((lead) => lead.id === id ? { ...lead, ...updated } : lead));
+    showToast('Prospect mis à jour dans Supabase.', 'success');
   };
 
   const addLead = async (leadData: any): Promise<{ success: boolean; download_url?: string; lead?: Lead }> => {
@@ -617,66 +599,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       followup_status_j3: leadData.followup_status_j3 || 'a_envoyer',
     };
 
-    // 2. Enregistrer d'abord dans Supabase via une API serveur protégée.
-    // La clé service_role ne quitte jamais le serveur Vercel.
-    let supabaseSaved = false;
-    if (import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true') {
-      try {
-        await api.createLead({
-          id: stableId,
-          first_name: firstName,
-          whatsapp,
-          lead_magnet_id: leadMagnetId,
-          lead_magnet_title: leadMagnetTitle,
-          source,
-        });
-        supabaseSaved = true;
-      } catch (supabaseErr: any) {
-        console.error('[Supabase] Échec critique de capture du prospect:', supabaseErr);
-        throw new Error(supabaseErr.message || 'Impossible d’enregistrer votre inscription. Veuillez réessayer.');
-      }
-    }
-
-    // 3. Conserver Firebase en double écriture pendant la migration.
+    // Supabase est l'unique source de vérité pour les nouveaux prospects.
     let savedLead: Lead;
     try {
-      savedLead = await createLeadInFirestore(leadPayload);
-    } catch (firestoreErr: any) {
-      console.error('[Firestore] Échec d\'enregistrement du prospect:', firestoreErr);
-      if (!supabaseSaved) {
-        const userMsg = 'Impossible d\'enregistrer le prospect. Vérifiez votre connexion et réessayez.';
-        showToast(userMsg, 'error');
-        throw new Error(userMsg);
-      }
-      // Supabase est la source de capture validée; conserver l'accès au téléchargement
-      // même si l'ancienne sauvegarde Firebase échoue pendant la migration.
-      savedLead = leadPayload as Lead;
-      showToast('Prospect enregistré dans Supabase. Synchronisation Firebase à vérifier.', 'info');
+      const result = await api.createLead({
+        id: stableId,
+        first_name: firstName,
+        whatsapp,
+        lead_magnet_id: leadMagnetId,
+        lead_magnet_title: leadMagnetTitle,
+        source,
+      });
+      savedLead = (result.lead || leadPayload) as Lead;
+    } catch (error: any) {
+      console.error('[Supabase] Échec critique de capture du prospect:', error);
+      showToast(error.message || 'Impossible d’enregistrer votre inscription.', 'error');
+      throw error;
     }
-
 
     // 4. Mise à jour de l'état local
     setLeads((prev) => [savedLead, ...prev.filter((l) => l.id !== savedLead.id)]);
-    showToast('Prospect enregistré avec succès dans Firestore !', 'success');
+    showToast('Prospect enregistré avec succès dans Supabase !', 'success');
 
     return { success: true, download_url: downloadUrl, lead: savedLead };
   };
 
   const deleteLead = async (id: string): Promise<void> => {
-    // 1. Optimistic removal
-    setLeads((prev) => prev.filter((l) => l.id !== id));
-
-    // 2. Suppression dans Firestore
-    try {
-      await deleteLeadFromFirestore(id);
-    } catch (e: any) {
-      console.error('Could not delete lead from Firestore:', e);
-      showToast('Erreur lors de la suppression du prospect dans Firestore.', 'error');
-      await refreshLeads().catch(() => {});
-      throw e;
-    }
-
-    showToast('Prospect supprimé de la base de données.', 'info');
+    if (!user) throw new Error('Session administrateur expirée. Reconnectez-vous.');
+    const idToken = await user.getIdToken();
+    await api.deleteLead(id, idToken);
+    setLeads((prev) => prev.filter((lead) => lead.id !== id));
+    showToast('Prospect supprimé de Supabase.', 'success');
   };
 
   const toggleLeadMagnetStatus = async (id: string): Promise<void> => {

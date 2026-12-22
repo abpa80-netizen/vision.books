@@ -253,8 +253,9 @@ export const api = {
     first_name: string;
     whatsapp: string;
     lead_magnet_id?: string | null;
+    lead_magnet_title?: string;
     source?: string;
-  }): Promise<{ success: boolean; lead: any; download_url?: string }> {
+  }): Promise<{ success: boolean; duplicate?: boolean; lead: any; download_url?: string }> {
     const res = await fetch('/api/leads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -267,22 +268,26 @@ export const api = {
     return res.json();
   },
 
-  async deleteLead(id: string): Promise<{ success: boolean; id: string }> {
-    const res = await fetch(`/api/leads/${id}`, {
+  async deleteLead(id: string, idToken: string): Promise<{ success: boolean; id: string }> {
+    const res = await fetch('/api/leads', {
       method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ id }),
     });
-    if (!res.ok) throw new Error('Erreur lors de la suppression du lead');
-    return res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Erreur lors de la suppression du prospect');
+    return json;
   },
 
-  async updateLead(id: string, updates: Partial<Lead>): Promise<Lead> {
-    const res = await fetch(`/api/leads/${id}`, {
+  async updateLead(id: string, updates: Partial<Lead>, idToken: string): Promise<Lead> {
+    const res = await fetch('/api/leads', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updates),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ id, ...updates }),
     });
-    if (!res.ok) throw new Error('Erreur lors de la mise à jour du lead');
-    return res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Erreur lors de la mise à jour du prospect');
+    return json.lead as Lead;
   },
 
   async generateLeadSequenceAI(params: {
