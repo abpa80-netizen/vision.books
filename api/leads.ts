@@ -2,6 +2,8 @@
  * Server-side capture of public Lead Magnet requests.
  * The service-role key stays on the server; this endpoint is POST-only.
  */
+import firebaseConfig from '../firebase-applet-config.json';
+
 /**
  * Server-side capture and private admin access for Lead Magnet prospects.
  * The Supabase service-role key never leaves the server.
@@ -15,8 +17,7 @@ async function verifyFirebaseAdmin(req: any): Promise<boolean> {
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return false;
 
-  const firebaseConfig = await import('../firebase-applet-config.json');
-  const apiKey = (firebaseConfig as any).default?.apiKey || (firebaseConfig as any).apiKey;
+  const apiKey = firebaseConfig.apiKey;
   if (!apiKey) return false;
 
   // Verify the ID token with Firebase Authentication; never trust decoded client claims.
