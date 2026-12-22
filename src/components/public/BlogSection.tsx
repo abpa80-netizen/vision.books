@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 export const BlogSection: React.FC = () => {
  const {blogPosts,navigateTo}=useApp(); const [expanded,setExpanded]=React.useState(false);
  const posts=blogPosts.filter(p=>p.is_published!==false).slice(0,3); if(!posts.length)return null;
- return <section id="blog" className="border-b border-neutral-800 bg-neutral-950 py-8 sm:py-10"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+ return <section id="blog" className="border-b border-neutral-800 bg-neutral-950 py-16 sm:py-20"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
  <div className="mx-auto max-w-3xl text-center"><div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-500"><Sparkles className="h-3.5 w-3.5"/>Ressources & Réflexions</div>
  <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">Le Journal VISION BOOKS</h2>
  <p className="mt-2 text-sm text-neutral-400">Analyses, méthodes d'écoute active et réflexions stratégiques pour les esprits ambitieux.</p>
