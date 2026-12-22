@@ -396,7 +396,7 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
       unsubSettings();
       unsubVip();
     };
-  }, [isAdmin, refreshData]);
+  }, [isAdmin, user, refreshData, showToast]);
 
   // Chargement des prospects via l'API Supabase protégée par le jeton Firebase.
   const refreshLeads = useCallback(async () => {
