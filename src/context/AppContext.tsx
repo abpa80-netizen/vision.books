@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Category, Product, Testimonial, BlogPost, Lead, LeadMagnet, AdminTab, VipPack } from '../types';
 import { useAuth } from './AuthContext';
+import { api } from '../services/api';
 import {
   subscribeProducts,
   saveProductToFirestore,
@@ -11,11 +12,6 @@ import {
   subscribeLeadMagnets,
   saveLeadMagnetToFirestore,
   deleteLeadMagnetFromFirestore,
-  subscribeLeads,
-  getLeadsFromFirestore,
-  createLeadInFirestore,
-  updateLeadInFirestore,
-  deleteLeadFromFirestore,
   subscribeTestimonials,
   saveTestimonialToFirestore,
   deleteTestimonialFromFirestore,
@@ -161,7 +157,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Authentication state for RBAC permissions
-  const { isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   // State initialized with robust initial data (no localStorage dependency)
   const [categories, setCategories] = useState<Category[]>([]);
@@ -194,24 +190,179 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Firestore starts empty by design. Never auto-insert demo catalogue data.
 
     // 2. Real-time Firestore Listeners
-    const unsubProds = subscribeProducts((items) => {
-      setProducts(items);
-    }, isAdmin);
+    let unsubProds = () => {};
+    let unsubCats = () => {};
+    let catalogRequestCancelled = false;
 
-    const unsubCats = subscribeCategories((items) => {
-      setCategories(items);
-    }, isAdmin);
+    const useSupabaseDemoCatalog =
+      import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true' && !isAdmin;
 
-    const unsubLms = subscribeLeadMagnets((items) => {
-      setLeadMagnets(items);
-    }, isAdmin);
+    if (useSupabaseDemoCatalog) {
+      fetch('/api/catalog', { method: 'GET', headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Catalogue Supabase indisponible (${response.status}).`);
+          return response.json();
+        })
+        .then((data) => {
+          if (catalogRequestCancelled) return;
+          if (!Array.isArray(data.categories) || !Array.isArray(data.products) || data.source !== 'supabase') {
+            throw new Error('Format de catalogue Supabase invalide.');
+          }
+          setCategories(data.categories);
+          setProducts(data.products);
+        })
+        .catch((error) => {
+          console.error('[Supabase] Catalogue Preview indisponible, retour à Firebase :', error);
+          if (catalogRequestCancelled) return;
+          unsubProds = subscribeProducts((items) => setProducts(items), false);
+          unsubCats = subscribeCategories((items) => setCategories(items), false);
+        });
+    } else {
+      unsubProds = subscribeProducts((items) => {
+        setProducts(items);
+      }, isAdmin);
+
+      unsubCats = subscribeCategories((items) => {
+        setCategories(items);
+      }, isAdmin);
+    }
+
+    let unsubLms = () => {};
+    let leadMagnetsRequestCancelled = false;
+    const useSupabaseDemoLeadMagnets =
+      import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true' && !isAdmin;
+
+    if (isAdmin) {
+      // Keep the complete admin workflow and real-time edits on Firebase for now.
+      unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), true);
+    } else if (useSupabaseDemoLeadMagnets) {
+      fetch('/api/lead-magnets', { method: 'GET', headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Lead Magnets Supabase indisponibles (${response.status}).`);
+          return response.json();
+        })
+        .then((data) => {
+          if (leadMagnetsRequestCancelled) return;
+          if (!Array.isArray(data.leadMagnets) || data.source !== 'supabase') {
+            throw new Error('Format Lead Magnets Supabase invalide.');
+          }
+          setLeadMagnets(data.leadMagnets);
+        })
+        .catch((error) => {
+          console.error('[Supabase] Lead Magnets Preview indisponibles, retour à Firebase :', error);
+          if (leadMagnetsRequestCancelled) return;
+          unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), false);
+        });
+    } else {
+      unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), false);
+    }
 
     const unsubTestis = subscribeTestimonials((items) => {
       setTestimonials(items);
     }, isAdmin);
 
+    const starterBlogPosts: BlogPost[] = [
+      {
+        id: 'vision-article-ecoute-active',
+        title: "Apprendre plus vite avec les livres audio : la méthode de l'écoute active",
+        slug: 'apprendre-plus-vite-livres-audio-ecoute-active',
+        excerpt: "Écouter ne suffit pas pour apprendre. Découvrez comment transformer vos sessions d'écoute en connaissances durables et en actions concrètes.",
+        content: `# Apprendre plus vite avec les livres audio : la méthode de l'écoute active
+
+Écouter un livre audio ne signifie pas nécessairement apprendre. Nous pouvons passer des heures à écouter des idées intéressantes sans en retenir l'essentiel ni les appliquer dans notre quotidien. La différence entre une écoute passive et un véritable apprentissage repose sur une méthode : l'écoute active.
+
+## 1. Écouter avec un objectif précis
+Avant de commencer un livre, posez-vous une question : qu'est-ce que je veux apprendre ? Vous pouvez chercher à améliorer votre gestion financière, votre leadership, votre productivité ou votre capacité à entreprendre. Un objectif précis permet de mieux sélectionner les informations utiles.
+
+## 2. Fractionner son écoute
+Plutôt que d'écouter plusieurs heures sans interruption, privilégiez des sessions adaptées à votre concentration. Après chaque session, prenez quelques instants pour identifier les idées essentielles. Une courte pause de réflexion peut rendre votre écoute beaucoup plus productive.
+
+## 3. Transformer les idées en actions
+Une connaissance devient réellement utile lorsqu'elle influence vos décisions. Après chaque chapitre, identifiez une action concrète à expérimenter : une nouvelle habitude, une méthode de travail ou une décision à revoir.
+
+## 4. Réécouter les passages importants
+La répétition renforce la compréhension. Revenez sur les passages qui contiennent les idées les plus importantes et essayez de les reformuler avec vos propres mots.
+
+## Conclusion
+Le véritable avantage des livres audio ne réside pas uniquement dans le temps gagné, mais dans la qualité des connaissances que vous transformez en actions. Chez VISION BOOKS, notre ambition est de rendre l'apprentissage audio plus accessible, plus structuré et plus utile.`,
+        category: 'Méthodologie & Efficacité',
+        author: 'Rédaction VISION BOOKS',
+        date: '22 Décembre 2026',
+        readTime: '5 min',
+        imageUrl: '/src/assets/images/cover_business_empire_1790615532791.jpg',
+        is_published: true
+      },
+      {
+        id: 'vision-article-liberte-financiere',
+        title: 'La liberté financière commence bien avant de devenir riche',
+        slug: 'liberte-financiere-commence-avec-les-habitudes',
+        excerpt: "La liberté financière ne commence pas avec une fortune. Elle se construit avec la compréhension de ses dépenses, la discipline et l'éducation financière.",
+        content: `# La liberté financière commence bien avant de devenir riche
+
+Beaucoup de personnes associent la liberté financière à un salaire élevé, à une grande entreprise ou à un patrimoine important. Pourtant, la construction d'une situation financière solide commence souvent par des décisions simples : comprendre ses dépenses, maîtriser ses habitudes et apprendre à faire travailler son argent.
+
+## 1. Comprendre où va son argent
+La première étape consiste à connaître précisément ses revenus et ses dépenses. Identifiez vos dépenses essentielles, vos engagements financiers et les achats qui ne contribuent pas réellement à vos objectifs. L'objectif n'est pas de se priver de tout, mais de reprendre le contrôle.
+
+## 2. Développer une discipline d'épargne
+Lorsque cela est possible, prévoyez une somme à mettre de côté dès la réception de vos revenus. Même une petite somme régulière peut contribuer à construire une réserve financière et à mieux faire face aux imprévus.
+
+## 3. Apprendre avant d'investir
+Investir sans comprendre ce que l'on achète peut exposer son capital à des risques importants. Avant toute décision, étudiez les mécanismes, les frais, les risques et l'horizon de placement. La connaissance ne supprime pas le risque, mais elle aide à prendre des décisions plus réfléchies.
+
+## 4. Construire sur le long terme
+La création d'un patrimoine demande généralement de la patience, de la discipline et une stratégie adaptée à sa situation. Évitez de confondre les promesses de gains rapides avec une véritable stratégie patrimoniale.
+
+## Conclusion
+La liberté financière n'est pas une destination que l'on atteint du jour au lendemain. C'est une démarche progressive qui commence par une meilleure compréhension de ses propres décisions. Le premier investissement peut être celui que vous faites dans votre éducation financière.`,
+        category: 'Finance personnelle & Patrimoine',
+        author: 'Rédaction VISION BOOKS',
+        date: '22 Décembre 2026',
+        readTime: '6 min',
+        imageUrl: '/src/assets/images/cover_business_empire_1790615532791.jpg',
+        is_published: true
+      },
+      {
+        id: 'vision-article-penser-investisseur',
+        title: 'Penser comme un investisseur : cinq questions avant chaque grande décision',
+        slug: 'penser-comme-un-investisseur-cinq-questions',
+        excerpt: "Apprenez à analyser une opportunité, évaluer les risques et prendre du recul avant les décisions qui engagent votre avenir.",
+        content: `# Penser comme un investisseur : cinq questions avant chaque grande décision
+
+Les investisseurs expérimentés ne prennent pas uniquement leurs décisions en fonction de l'enthousiasme du moment. Ils cherchent à comprendre ce qu'ils achètent, ce qu'ils risquent et ce qu'ils peuvent raisonnablement espérer obtenir. Cette façon de réfléchir est également utile dans la vie professionnelle et entrepreneuriale.
+
+## 1. Est-ce que je comprends réellement cette opportunité ?
+Une opportunité séduisante n'est pas forcément une bonne opportunité. Comprenez le fonctionnement du projet, son modèle économique et les facteurs qui déterminent sa réussite.
+
+## 2. Quels sont les risques ?
+Identifiez les scénarios défavorables, les difficultés possibles et les conséquences d'un échec. Une bonne décision est aussi une décision dont les risques sont compris et acceptables.
+
+## 3. Quelle est la valeur réelle ?
+Ne confondez pas le prix affiché avec la valeur réelle. Examinez les fondamentaux, les perspectives, la qualité de la gestion et la capacité à produire des résultats durables.
+
+## 4. Ai-je une vision à long terme ?
+Les décisions prises sous l'effet de l'urgence ou de l'émotion peuvent être coûteuses. Prenez du recul et évaluez les conséquences possibles de votre choix sur plusieurs années.
+
+## 5. Cette décision correspond-elle à mes objectifs ?
+Une opportunité peut être intéressante sans être adaptée à votre situation. Tenez compte de vos ressources, de vos priorités, de votre horizon et de votre tolérance au risque.
+
+## Conclusion
+Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à distinguer la valeur de l'apparence et à privilégier les décisions cohérentes sur le long terme. Ces principes peuvent transformer votre manière d'aborder les affaires, l'argent et les opportunités.
+
+**VISION BOOKS — Les connaissances qui nourrissent les décisions.**`,
+        category: 'Investissement & Stratégie',
+        author: 'Rédaction VISION BOOKS',
+        date: '22 Décembre 2026',
+        readTime: '5 min',
+        imageUrl: '/src/assets/images/cover_business_empire_1790615532791.jpg',
+        is_published: true
+      }
+    ];
+
     const unsubBlog = subscribeBlogPosts((items) => {
-      setBlogPosts(items);
+      // Public starter articles are bundled in the preview only when Firestore has no published posts.
+      // Admin data and persisted Firestore articles remain untouched.
+      setBlogPosts(!isAdmin && items.length === 0 ? starterBlogPosts : items);
     }, isAdmin);
 
     const unsubSettings = subscribeSettings((map) => {
@@ -222,31 +373,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setVipPack(vip || null);
     });
 
-    let unsubLeads = () => {};
-    if (isAdmin) {
-      setIsLoadingLeads(true);
-      setLeadsError(null);
-      unsubLeads = subscribeLeads(
-        async (items) => {
-          setLeads(items);
-          setIsLoadingLeads(false);
-          setLeadsError(null);
-
-          // Empty Firestore leads collection is a valid empty state.
-        },
-        (err) => {
-          console.error('[Firestore] subscribeLeads error:', err);
-          setLeadsError('Erreur de lecture Firestore : permissions insuffisantes ou réseau.');
-          setIsLoadingLeads(false);
-        }
-      );
-    } else {
-      setIsLoadingLeads(false);
-    }
-
-    // Firestore listeners provide the initial data and live updates.
+    // Les prospects sont chargés depuis l'API Supabase protégée dans LeadsView.
+    // Aucun listener Firestore ne doit écraser cette liste.
+    setLeads([]);
+    setIsLoadingLeads(false);
+    setLeadsError(null);
 
     return () => {
+      catalogRequestCancelled = true;
+      leadMagnetsRequestCancelled = true;
       unsubProds();
       unsubCats();
       unsubLms();
@@ -254,28 +389,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubBlog();
       unsubSettings();
       unsubVip();
-      unsubLeads();
     };
   }, [isAdmin, refreshData]);
 
-  // Explicit Firestore leads refresh function for /admin -> Leads
+  // Chargement des prospects via l'API Supabase protégée par le jeton Firebase.
   const refreshLeads = useCallback(async () => {
-    if (!isAdmin) {
+    if (!isAdmin || !user) {
+      setLeads([]);
       setIsLoadingLeads(false);
       return;
     }
     setIsLoadingLeads(true);
     setLeadsError(null);
     try {
-      const items = await getLeadsFromFirestore();
+      const idToken = await user.getIdToken();
+      const items = await api.getLeads(idToken);
       setLeads(items);
     } catch (err: any) {
-      console.error('Failed to load leads from Firestore:', err);
-      setLeadsError(err.message || 'Impossible de charger les prospects depuis Firestore.');
+      console.error('Failed to load leads from Supabase:', err);
+      setLeadsError(err.message || 'Impossible de charger les prospects depuis Supabase.');
     } finally {
       setIsLoadingLeads(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, user]);
 
   // ----------------------------------------------------
   // CATEGORY DATABASE ACTIONS
@@ -479,32 +615,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateLeadStatus = async (id: string, status: Lead['status']): Promise<void> => {
-    setLeads((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, status } : l))
-    );
-    try {
-      await updateLeadInFirestore(id, { status });
-      showToast('Statut du prospect mis à jour dans Firestore.', 'success');
-    } catch (e) {
-      console.warn('Could not update status in Firestore:', e);
-    }
+    if (!user) throw new Error('Session administrateur expirée. Reconnectez-vous.');
+    const idToken = await user.getIdToken();
+    const updated = await api.updateLead(id, { status }, idToken);
+    setLeads((prev) => prev.map((lead) => lead.id === id ? { ...lead, ...updated } : lead));
+    showToast('Statut du prospect mis à jour dans Supabase.', 'success');
   };
 
   const updateLeadData = async (id: string, updates: Partial<Lead>): Promise<void> => {
-    // 1. Optimistic local update
-    setLeads((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, ...updates } : l))
-    );
-
-    // 2. Persist in Firestore with write confirmation
-    try {
-      await updateLeadInFirestore(id, updates);
-    } catch (e: any) {
-      console.error('[Firestore] Échec de mise à jour du prospect:', e);
-      showToast('Erreur lors de la sauvegarde du prospect dans Firestore.', 'error');
-      throw e;
-    }
-
+    if (!user) throw new Error('Session administrateur expirée. Reconnectez-vous.');
+    const idToken = await user.getIdToken();
+    const updated = await api.updateLead(id, updates, idToken);
+    setLeads((prev) => prev.map((lead) => lead.id === id ? { ...lead, ...updated } : lead));
+    showToast('Prospect mis à jour dans Supabase.', 'success');
   };
 
   const addLead = async (leadData: any): Promise<{ success: boolean; download_url?: string; lead?: Lead }> => {
@@ -576,40 +699,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       followup_status_j3: leadData.followup_status_j3 || 'a_envoyer',
     };
 
-    // 2. CRITICAL : Enregistrement Firestore avec attente de confirmation
+    // Supabase est l'unique source de vérité pour les nouveaux prospects.
     let savedLead: Lead;
     try {
-      savedLead = await createLeadInFirestore(leadPayload);
-    } catch (firestoreErr: any) {
-      console.error('[Firestore] Échec critique d\'enregistrement du prospect:', firestoreErr);
-      const userMsg = 'Impossible d\'enregistrer le prospect dans Firestore. Vérifiez votre connexion et vos permissions.';
-      showToast(userMsg, 'error');
-      throw new Error(userMsg);
+      const result = await api.createLead({
+        id: stableId,
+        first_name: firstName,
+        whatsapp,
+        lead_magnet_id: leadMagnetId,
+        lead_magnet_title: leadMagnetTitle,
+        source,
+      });
+      savedLead = (result.lead || leadPayload) as Lead;
+    } catch (error: any) {
+      console.error('[Supabase] Échec critique de capture du prospect:', error);
+      showToast(error.message || 'Impossible d’enregistrer votre inscription.', 'error');
+      throw error;
     }
-
 
     // 4. Mise à jour de l'état local
     setLeads((prev) => [savedLead, ...prev.filter((l) => l.id !== savedLead.id)]);
-    showToast('Prospect enregistré avec succès dans Firestore !', 'success');
+    showToast('Prospect enregistré avec succès dans Supabase !', 'success');
 
     return { success: true, download_url: downloadUrl, lead: savedLead };
   };
 
   const deleteLead = async (id: string): Promise<void> => {
-    // 1. Optimistic removal
-    setLeads((prev) => prev.filter((l) => l.id !== id));
-
-    // 2. Suppression dans Firestore
-    try {
-      await deleteLeadFromFirestore(id);
-    } catch (e: any) {
-      console.error('Could not delete lead from Firestore:', e);
-      showToast('Erreur lors de la suppression du prospect dans Firestore.', 'error');
-      await refreshLeads().catch(() => {});
-      throw e;
-    }
-
-    showToast('Prospect supprimé de la base de données.', 'info');
+    if (!user) throw new Error('Session administrateur expirée. Reconnectez-vous.');
+    const idToken = await user.getIdToken();
+    await api.deleteLead(id, idToken);
+    setLeads((prev) => prev.filter((lead) => lead.id !== id));
+    showToast('Prospect supprimé de Supabase.', 'success');
   };
 
   const toggleLeadMagnetStatus = async (id: string): Promise<void> => {

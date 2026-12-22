@@ -1,6 +1,16 @@
 import React from 'react';
 import { ArrowRight, Star, Headphones, BookOpen, Package, Play, Gift, Clock, Sparkles } from 'lucide-react';
 import { Product } from '../../types';
+import financialLibertyCover from '../../assets/images/cover_financial_liberty_1790615544438.jpg';
+import businessEmpireCover from '../../assets/images/cover_business_empire_1790615532791.jpg';
+import mindsetPowerCover from '../../assets/images/cover_mindset_power_1790615556990.jpg';
+
+const DEMO_COVER_MAP: Record<string, string> = {
+  '/assets/images/cover_financial_liberty_1790615544438.jpg': financialLibertyCover,
+  '/assets/images/cover_business_empire_1790615532791.jpg': businessEmpireCover,
+  '/assets/images/cover_mindset_power_1790615556990.jpg': mindsetPowerCover,
+};
+const resolveProductCover = (cover?: string) => (cover && DEMO_COVER_MAP[cover]) || cover || '';
 import { useApp } from '../../context/AppContext';
 import { trackProductClick } from '../../services/analytics';
 
@@ -69,7 +79,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Top Media: 3:4 Cover Art */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-950">
         <img
-          src={product.cover || product.coverUrl}
+          src={resolveProductCover(product.cover || product.coverUrl)}
           alt={`Couverture audio de ${product.title}`}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"

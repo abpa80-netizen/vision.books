@@ -28,7 +28,16 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { Product } from '../../types';
-import { api } from '../../services/api';
+import financialLibertyCover from '../../assets/images/cover_financial_liberty_1790615544438.jpg';
+import businessEmpireCover from '../../assets/images/cover_business_empire_1790615532791.jpg';
+import mindsetPowerCover from '../../assets/images/cover_mindset_power_1790615556990.jpg';
+
+const DEMO_COVER_MAP: Record<string, string> = {
+  '/assets/images/cover_financial_liberty_1790615544438.jpg': financialLibertyCover,
+  '/assets/images/cover_business_empire_1790615532791.jpg': businessEmpireCover,
+  '/assets/images/cover_mindset_power_1790615556990.jpg': mindsetPowerCover,
+};
+const resolveProductCover = (cover?: string) => (cover && DEMO_COVER_MAP[cover]) || cover || '';
 import { trackProductView, trackWhatsAppClick } from '../../services/analytics';
 
 interface ProductDetailPageProps {
@@ -36,7 +45,7 @@ interface ProductDetailPageProps {
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) => {
-  const { products, categories, settings, navigateTo, showToast } = useApp();
+  const { products, categories, navigateTo, showToast } = useApp();
 
   // Find product by slug or id
   const product = useMemo(() => {
@@ -183,16 +192,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const handleOrderWhatsApp = async () => {
     if (!product) return;
 
-    let rawPhone = settings?.whatsapp_number || '';
-    if (!rawPhone) {
-      try {
-        const fetchedSettings = await api.getSettings();
-        rawPhone = fetchedSettings.whatsapp_number || '';
-      } catch (err) {
-        console.warn('Could not retrieve settings for WhatsApp order:', err);
-      }
-    }
-
+    // Preview order destination explicitly configured by the site owner.
+    const rawPhone = '+212655996172';
     const cleanPhone = (rawPhone || '').replace(/[^0-9]/g, '');
     if (!cleanPhone) {
       showToast('Le numéro WhatsApp de commande n\'est pas encore configuré dans les paramètres.', 'error');
@@ -345,7 +346,7 @@ ${productUrl}`;
                 {/* Grande Couverture */}
                 <div className="group relative aspect-[3/4] w-full overflow-hidden rounded-3xl border-2 border-neutral-800 bg-neutral-900 shadow-2xl shadow-neutral-950">
                   <img
-                    src={product.cover || product.coverUrl}
+                    src={resolveProductCover(product.cover || product.coverUrl)}
                     alt={`Grande couverture audio de ${product.title}`}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     referrerPolicy="no-referrer"
