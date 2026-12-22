@@ -1,5 +1,5 @@
 import React from 'react';
-import { Headphones, ShieldCheck, Mail, ArrowUpRight, BookOpen, Compass } from 'lucide-react';
+import { Headphones, ShieldCheck, ArrowUpRight, BookOpen, Compass } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export const Footer: React.FC = () => {
@@ -33,9 +33,6 @@ export const Footer: React.FC = () => {
             <p className="mt-3 max-w-xs text-xs leading-5 text-neutral-500">
               Des idées fortes et des connaissances utiles pour celles et ceux qui construisent leur avenir.
             </p>
-            <a href="mailto:contact@visionbooks.audio" className="mt-3 inline-flex items-center gap-2 text-xs text-neutral-400 transition hover:text-amber-400">
-              <Mail className="h-3.5 w-3.5 text-amber-500" /> contact@visionbooks.audio
-            </a>
           </div>
 
           <div>
