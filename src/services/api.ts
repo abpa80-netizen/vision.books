@@ -238,10 +238,14 @@ export const api = {
   },
 
   // Leads
-  async getLeads(): Promise<any[]> {
-    const res = await fetch('/api/leads');
-    if (!res.ok) throw new Error('Erreur lors de la récupération des leads');
-    return res.json();
+  async getLeads(idToken: string): Promise<Lead[]> {
+    const res = await fetch('/api/leads', {
+      headers: { Authorization: `Bearer ${idToken}` },
+      cache: 'no-store',
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Erreur lors de la récupération des prospects');
+    return Array.isArray(json.leads) ? json.leads : [];
   },
 
   async createLead(data: {
