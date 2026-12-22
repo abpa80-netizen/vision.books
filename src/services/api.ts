@@ -253,8 +253,9 @@ export const api = {
     first_name: string;
     whatsapp: string;
     lead_magnet_id?: string | null;
+    lead_magnet_title?: string;
     source?: string;
-  }): Promise<{ success: boolean; lead: any; download_url?: string }> {
+  }): Promise<{ success: boolean; duplicate?: boolean; lead: any; download_url?: string }> {
     const res = await fetch('/api/leads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
