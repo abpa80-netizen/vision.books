@@ -100,8 +100,101 @@ export default async function handler(req: any, res: any) {
     }
   }
 
+  if (req.method === 'PUT' || req.method === 'DELETE') {
+    try {
+      if (!(await verifyFirebaseAdmin(req))) {
+        return res.status(403).json({ error: 'Accès administrateur requis.' });
+      }
+
+      const rawUrl = process.env.SUPABASE_URL;
+      const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (!rawUrl || !secretKey) {
+        return res.status(503).json({ error: 'Configuration Supabase indisponible.' });
+      }
+      const baseUrl = new URL(rawUrl);
+      if (baseUrl.protocol !== 'https:' || !baseUrl.hostname.endsWith('.supabase.co')) {
+        return res.status(503).json({ error: 'URL Supabase invalide.' });
+      }
+
+      const id = typeof req.body?.id === 'string' ? req.body.id : '';
+      if (!/^lead-[a-zA-Z0-9-]{8,100}$/.test(id)) {
+        return res.status(400).json({ error: 'Identifiant de prospect invalide.' });
+      }
+
+      const endpoint = new URL('/rest/v1/leads', baseUrl);
+      endpoint.search = new URLSearchParams({ id: `eq.${id}`, select: '*' }).toString();
+      const headers = {
+        apikey: secretKey,
+        Authorization: `Bearer ${secretKey}`,
+        Accept: 'application/json',
+      };
+
+      if (req.method === 'DELETE') {
+        const response = await fetch(endpoint, {
+          method: 'DELETE',
+          headers: { ...headers, Prefer: 'return=representation' },
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) {
+          console.error('[supabase-leads] Delete failed:', response.status);
+          return res.status(502).json({ error: 'Impossible de supprimer ce prospect dans Supabase.' });
+        }
+        const rows = await response.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          return res.status(404).json({ error: 'Prospect introuvable dans Supabase.' });
+        }
+        return res.status(200).json({ success: true, id });
+      }
+
+      const allowedFields = new Set([
+        'first_name', 'whatsapp', 'email', 'source', 'status', 'interestedCategory',
+        'followup_j1', 'followup_j2', 'followup_j3', 'followup_generated_at',
+        'followup_updated_at', 'followup_status_j1', 'followup_status_j2', 'followup_status_j3',
+      ]);
+      const entries = Object.entries(req.body || {}).filter(([key]) => key !== 'id');
+      if (!entries.length || entries.some(([key]) => !allowedFields.has(key))) {
+        return res.status(400).json({ error: 'Données de mise à jour invalides.' });
+      }
+      const updates: Record<string, unknown> = {};
+      for (const [key, value] of entries) {
+        if (key === 'status' && !['nouveau', 'contacté', 'converti'].includes(String(value))) {
+          return res.status(400).json({ error: 'Statut de prospect invalide.' });
+        }
+        if (key.startsWith('followup_status_') && !['a_envoyer', 'envoye', 'en_attente'].includes(String(value))) {
+          return res.status(400).json({ error: 'Statut de relance invalide.' });
+        }
+        if (value !== null && typeof value !== 'string') {
+          return res.status(400).json({ error: 'Valeur de mise à jour invalide.' });
+        }
+        if (typeof value === 'string' && value.length > 5000) {
+          return res.status(400).json({ error: 'Valeur de mise à jour trop longue.' });
+        }
+        updates[key] = value;
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'PATCH',
+        headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        body: JSON.stringify(updates),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) {
+        console.error('[supabase-leads] Update failed:', response.status);
+        return res.status(502).json({ error: 'Impossible de mettre à jour ce prospect dans Supabase.' });
+      }
+      const rows = await response.json();
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return res.status(404).json({ error: 'Prospect introuvable dans Supabase.' });
+      }
+      return res.status(200).json({ success: true, lead: rows[0] });
+    } catch (error) {
+      console.error('[supabase-leads] Mutation failed:', error instanceof Error ? error.message : 'Unknown error');
+      return res.status(502).json({ error: 'Une erreur est survenue pendant la gestion du prospect.' });
+    }
+  }
+
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'GET, POST, PUT, DELETE');
     return res.status(405).json({ error: 'Méthode non autorisée.' });
   }
 
