@@ -162,7 +162,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Authentication state for RBAC permissions
-  const { isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   // State initialized with robust initial data (no localStorage dependency)
   const [categories, setCategories] = useState<Category[]>([]);
@@ -278,29 +278,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setVipPack(vip || null);
     });
 
-    let unsubLeads = () => {};
-    if (isAdmin) {
-      setIsLoadingLeads(true);
-      setLeadsError(null);
-      unsubLeads = subscribeLeads(
-        async (items) => {
-          setLeads(items);
-          setIsLoadingLeads(false);
-          setLeadsError(null);
-
-          // Empty Firestore leads collection is a valid empty state.
-        },
-        (err) => {
-          console.error('[Firestore] subscribeLeads error:', err);
-          setLeadsError('Erreur de lecture Firestore : permissions insuffisantes ou réseau.');
-          setIsLoadingLeads(false);
-        }
-      );
-    } else {
-      setIsLoadingLeads(false);
-    }
-
-    // Firestore listeners provide the initial data and live updates.
+    // Les prospects sont chargés depuis l'API Supabase protégée dans LeadsView.
+    // Aucun listener Firestore ne doit écraser cette liste.
+    setLeads([]);
+    setIsLoadingLeads(false);
+    setLeadsError(null);
 
     return () => {
       catalogRequestCancelled = true;
@@ -312,28 +294,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubBlog();
       unsubSettings();
       unsubVip();
-      unsubLeads();
     };
   }, [isAdmin, refreshData]);
 
-  // Explicit Firestore leads refresh function for /admin -> Leads
+  // Chargement des prospects via l'API Supabase protégée par le jeton Firebase.
   const refreshLeads = useCallback(async () => {
-    if (!isAdmin) {
+    if (!isAdmin || !user) {
+      setLeads([]);
       setIsLoadingLeads(false);
       return;
     }
     setIsLoadingLeads(true);
     setLeadsError(null);
     try {
-      const items = await getLeadsFromFirestore();
+      const idToken = await user.getIdToken();
+      const items = await api.getLeads(idToken);
       setLeads(items);
     } catch (err: any) {
-      console.error('Failed to load leads from Firestore:', err);
-      setLeadsError(err.message || 'Impossible de charger les prospects depuis Firestore.');
+      console.error('Failed to load leads from Supabase:', err);
+      setLeadsError(err.message || 'Impossible de charger les prospects depuis Supabase.');
     } finally {
       setIsLoadingLeads(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, user]);
 
   // ----------------------------------------------------
   // CATEGORY DATABASE ACTIONS
