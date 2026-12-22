@@ -231,9 +231,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }, isAdmin);
     }
 
-    const unsubLms = subscribeLeadMagnets((items) => {
-      setLeadMagnets(items);
-    }, isAdmin);
+    let unsubLms = () => {};
+    let leadMagnetsRequestCancelled = false;
+    const useSupabaseDemoLeadMagnets =
+      import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true' && !isAdmin;
+
+    if (isAdmin) {
+      // Keep the complete admin workflow and real-time edits on Firebase for now.
+      unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), true);
+    } else if (useSupabaseDemoLeadMagnets) {
+      fetch('/api/lead-magnets', { method: 'GET', headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Lead Magnets Supabase indisponibles (${response.status}).`);
+          return response.json();
+        })
+        .then((data) => {
+          if (leadMagnetsRequestCancelled) return;
+          if (!Array.isArray(data.leadMagnets) || data.source !== 'supabase') {
+            throw new Error('Format Lead Magnets Supabase invalide.');
+          }
+          setLeadMagnets(data.leadMagnets);
+        })
+        .catch((error) => {
+          console.error('[Supabase] Lead Magnets Preview indisponibles, retour à Firebase :', error);
+          if (leadMagnetsRequestCancelled) return;
+          unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), false);
+        });
+    } else {
+      unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), false);
+    }
 
     const unsubTestis = subscribeTestimonials((items) => {
       setTestimonials(items);
@@ -277,6 +303,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     return () => {
       catalogRequestCancelled = true;
+      leadMagnetsRequestCancelled = true;
       unsubProds();
       unsubCats();
       unsubLms();
