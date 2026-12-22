@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gift, BookOpen, CheckCircle, ArrowRight, ExternalLink } from 'lucide-react';
+import { Gift, BookOpen, CheckCircle, ArrowRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { trackLeadMagnetClick } from '../../services/analytics';
 
@@ -16,12 +16,12 @@ export const LeadMagnetHomeSection: React.FC = () => {
   };
 
   return (
-    <section id="ressource-gratuite" className="relative overflow-hidden border-b border-neutral-800/80 bg-[#10100f] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-      <div className="pointer-events-none absolute left-1/2 top-0 h-52 w-3/4 -translate-x-1/2 rounded-full bg-amber-500/[0.055] blur-3xl" />
-      <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[24px] border border-amber-500/35 bg-gradient-to-br from-[#191713] via-[#111110] to-[#0b0b0a] p-5 shadow-[0_18px_55px_rgba(0,0,0,0.32)] sm:p-7 lg:p-8">
+    <section id="ressource-gratuite" className="relative overflow-hidden border-b border-neutral-800/80 bg-[#10100f] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="pointer-events-none absolute left-1/2 top-0 h-44 w-3/4 -translate-x-1/2 rounded-full bg-amber-500/[0.055] blur-3xl" />
+      <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[22px] border border-amber-500/35 bg-gradient-to-br from-[#191713] via-[#111110] to-[#0b0b0a] p-4 shadow-[0_16px_45px_rgba(0,0,0,0.32)] sm:p-6 lg:p-7">
         <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/80 to-transparent" />
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-amber-400">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.07em] text-amber-400">
             <Gift className="h-3.5 w-3.5" />
             Cadeau offert
           </span>
@@ -30,13 +30,13 @@ export const LeadMagnetHomeSection: React.FC = () => {
             {((activeMagnet.format || 'ebook').toLowerCase() === 'audiobook') ? 'Livre audio 🎧' : 'Ebook PDF 📚'}
           </span>
         </div>
-        <h2 className="mt-4 font-display text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+        <h2 className="mt-3 font-display text-xl font-extrabold tracking-tight text-white sm:text-2xl">
           {activeMagnet.title || 'Guide PDF'}
         </h2>
-        <p className="mt-3 max-w-4xl text-sm leading-6 text-neutral-300 sm:text-[15px]">
+        <p className="mt-2 max-w-4xl text-[13px] leading-6 text-neutral-300 sm:text-sm">
           {activeMagnet.description || "Condensez les meilleures stratégies d'affaires, frameworks décisionnels et plans d'action concrets pour démultiplier vos résultats sans frais."}
         </p>
-        <div className="mt-4 flex flex-wrap gap-x-7 gap-y-2.5 text-xs text-neutral-400 sm:text-sm">
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-neutral-400 sm:text-sm">
           <div className="flex items-center gap-2">
             <CheckCircle className="h-4 w-4 shrink-0 text-amber-400" />
             <span>Accès direct sans carte bancaire</span>
@@ -49,19 +49,11 @@ export const LeadMagnetHomeSection: React.FC = () => {
         <button
           type="button"
           onClick={openCapturePage}
-          className="mt-6 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-5 py-3 text-[15px] font-extrabold text-neutral-950 shadow-[0_8px_24px_rgba(245,158,11,0.2)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
+          className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-4 py-2.5 text-sm font-extrabold text-neutral-950 shadow-[0_8px_22px_rgba(245,158,11,0.18)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
         >
-          <Gift className="h-5 w-5 shrink-0" />
+          <Gift className="h-4 w-4 shrink-0" />
           <span>Recevoir mon guide gratuit</span>
-          <ArrowRight className="h-5 w-5 shrink-0" />
-        </button>
-        <button
-          type="button"
-          onClick={openCapturePage}
-          className="mx-auto mt-3 flex items-center justify-center gap-2 text-xs font-medium text-neutral-400 transition hover:text-amber-400 sm:text-sm"
-        >
-          Découvrir la page de présentation complète
-          <ExternalLink className="h-3.5 w-3.5" />
+          <ArrowRight className="h-4 w-4 shrink-0" />
         </button>
       </div>
     </section>
