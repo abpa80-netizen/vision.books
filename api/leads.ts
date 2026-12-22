@@ -49,6 +49,57 @@ async function verifyFirebaseAdmin(req: any): Promise<boolean> {
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
 
+  // Private admin read: Firebase ID token is verified server-side before
+  // the Supabase service-role key is used to retrieve any lead data.
+  if (req.method === 'GET') {
+    try {
+      if (!(await verifyFirebaseAdmin(req))) {
+        return res.status(403).json({ error: 'Accès administrateur requis.' });
+      }
+
+      const rawUrl = process.env.SUPABASE_URL;
+      const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (!rawUrl || !secretKey) {
+        return res.status(503).json({ error: 'Configuration Supabase indisponible.' });
+      }
+
+      let baseUrl: URL;
+      try {
+        baseUrl = new URL(rawUrl);
+      } catch {
+        return res.status(503).json({ error: 'URL Supabase invalide.' });
+      }
+      if (baseUrl.protocol !== 'https:' || !baseUrl.hostname.endsWith('.supabase.co')) {
+        return res.status(503).json({ error: 'URL Supabase invalide.' });
+      }
+
+      const leadsUrl = new URL('/rest/v1/leads', baseUrl);
+      leadsUrl.search = new URLSearchParams({
+        select: '*',
+        order: 'created_at.desc',
+      }).toString();
+
+      const response = await fetch(leadsUrl, {
+        headers: {
+          apikey: secretKey,
+          Authorization: `Bearer ${secretKey}`,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) {
+        console.error('[supabase-leads] Admin read failed:', response.status);
+        return res.status(502).json({ error: 'Impossible de charger les prospects.' });
+      }
+
+      const leads = await response.json();
+      return res.status(200).json({ success: true, leads: Array.isArray(leads) ? leads : [] });
+    } catch (error) {
+      console.error('[supabase-leads] Admin read failed:', error instanceof Error ? error.message : 'Unknown error');
+      return res.status(502).json({ error: 'Impossible de charger les prospects.' });
+    }
+  }
+
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Méthode non autorisée.' });
