@@ -11,18 +11,18 @@ export const AboutSection: React.FC = () => {
   ];
 
   return (
-    <section id="a-propos" className="relative overflow-hidden border-b border-neutral-800/80 bg-[#10100f] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-      <div className="pointer-events-none absolute left-1/2 top-0 h-48 w-3/4 -translate-x-1/2 rounded-full bg-amber-500/[0.055] blur-3xl" />
-      <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[24px] border border-neutral-800 bg-gradient-to-br from-[#10100f] via-[#090909] to-[#0d0c0a] px-5 py-7 text-center shadow-[0_18px_55px_rgba(0,0,0,0.3)] sm:px-9 sm:py-8 lg:px-11">
+    <section id="a-propos" className="relative overflow-hidden border-b border-neutral-800/80 bg-[#10100f] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-3/4 -translate-x-1/2 rounded-full bg-amber-500/[0.055] blur-3xl" />
+      <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[22px] border border-neutral-800 bg-gradient-to-br from-[#10100f] via-[#090909] to-[#0d0c0a] px-4 py-5 text-center shadow-[0_16px_45px_rgba(0,0,0,0.3)] sm:px-8 sm:py-6 lg:px-10">
         <div className="pointer-events-none absolute inset-x-1/4 top-0 h-px bg-gradient-to-r from-transparent via-amber-500/70 to-transparent" />
-        <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-amber-400">
+        <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-amber-400">
           <Sparkles className="h-3.5 w-3.5" />
           <span>Manifeste &amp; raison d'être</span>
         </div>
-        <h2 className="mx-auto mt-4 max-w-4xl font-display text-[24px] font-extrabold leading-[1.25] tracking-tight text-white sm:text-3xl lg:text-[36px]">
+        <h2 className="mx-auto mt-3 max-w-4xl font-display text-[22px] font-extrabold leading-[1.22] tracking-tight text-white sm:text-2xl lg:text-[32px]">
           Pourquoi VISION BOOKS redéfinit<br className="hidden sm:block" /> l'apprentissage audio professionnel
         </h2>
-        <p className="mx-auto mt-4 max-w-4xl text-sm leading-7 text-neutral-400 sm:text-[15px]">
+        <p className="mx-auto mt-3 max-w-4xl text-[13px] leading-6 text-neutral-400 sm:text-sm">
           Dans un monde submergé par le bruit digital et l'infobésité, découvrez notre vision d'une éducation audio sans compromis pour les leaders et bâtisseurs de demain.
         </p>
         <button
@@ -30,14 +30,14 @@ export const AboutSection: React.FC = () => {
           aria-expanded={expanded}
           aria-controls="vision-manifesto-details"
           onClick={() => setExpanded((value) => !value)}
-          className="mt-6 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-5 py-3 text-center text-[15px] font-extrabold text-neutral-950 shadow-[0_8px_24px_rgba(245,158,11,0.2)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
+          className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-4 py-2.5 text-center text-sm font-extrabold text-neutral-950 shadow-[0_8px_22px_rgba(245,158,11,0.18)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
         >
-          <BookOpen className="h-5 w-5 shrink-0" />
+          <BookOpen className="h-4 w-4 shrink-0" />
           <span>{expanded ? 'Masquer notre manifeste' : 'Découvrir notre manifeste'}</span>
-          <ArrowRight className={'h-5 w-5 shrink-0 transition-transform ' + (expanded ? 'rotate-90' : '')} />
+          <ArrowRight className={'h-4 w-4 shrink-0 transition-transform ' + (expanded ? 'rotate-90' : '')} />
         </button>
         {expanded && (
-          <div id="vision-manifesto-details" className="mt-6 grid gap-3 text-left sm:grid-cols-2">
+          <div id="vision-manifesto-details" className="mt-5 grid gap-3 text-left sm:grid-cols-2">
             {pillars.map(({ icon: Icon, title, description }) => (
               <article key={title} className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-4">
                 <div className="flex items-center gap-3">
