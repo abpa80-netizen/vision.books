@@ -267,22 +267,25 @@ export const api = {
     return res.json();
   },
 
-  async deleteLead(id: string): Promise<{ success: boolean; id: string }> {
-    const res = await fetch(`/api/leads/${id}`, {
+  async deleteLead(id: string, idToken: string): Promise<{ success: boolean; id: string }> {
+    const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+      headers: { Authorization: `Bearer ${idToken}` },
     });
-    if (!res.ok) throw new Error('Erreur lors de la suppression du lead');
-    return res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Erreur lors de la suppression du prospect');
+    return json;
   },
 
-  async updateLead(id: string, updates: Partial<Lead>): Promise<Lead> {
-    const res = await fetch(`/api/leads/${id}`, {
+  async updateLead(id: string, updates: Partial<Lead>, idToken: string): Promise<Lead> {
+    const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
       body: JSON.stringify(updates),
     });
-    if (!res.ok) throw new Error('Erreur lors de la mise à jour du lead');
-    return res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Erreur lors de la mise à jour du prospect');
+    return json.lead as Lead;
   },
 
   async generateLeadSequenceAI(params: {
