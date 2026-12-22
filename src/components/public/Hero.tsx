@@ -10,7 +10,7 @@ export const Hero: React.FC = () => {
     products[0];
 
   return (
-    <section className="relative overflow-hidden border-b border-neutral-800 bg-neutral-950 py-12 sm:py-16 lg:py-24">
+    <section className="relative overflow-hidden border-b border-neutral-800 bg-neutral-950 py-16 lg:py-24">
       {/* Subtle radial ambient glow */}
       <div
         className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[700px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl"
@@ -18,12 +18,12 @@ export const Hero: React.FC = () => {
       />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-16">
+        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Text Left Column */}
           <div className="lg:col-span-7">
             {/* Clean unboxed kicker */}
             <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-500">
-              <span>Bibliothèque de livres audio</span>
+              <span>Bibliothèque Audio Haute Définition</span>
             </div>
 
             <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl text-balance">
