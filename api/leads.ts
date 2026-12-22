@@ -2,6 +2,49 @@
  * Server-side capture of public Lead Magnet requests.
  * The service-role key stays on the server; this endpoint is POST-only.
  */
+/**
+ * Server-side capture and private admin access for Lead Magnet prospects.
+ * The Supabase service-role key never leaves the server.
+ */
+const FIREBASE_PROJECT_ID = 'gen-lang-client-0082810984';
+const FIRESTORE_DATABASE_ID = 'ai-studio-visionbooks-9cb3cfb7-c9bc-4a0d-8b7d-f55452ff70c4';
+const MASTER_ADMIN_EMAIL = 'barkissac80@gmail.com';
+
+async function verifyFirebaseAdmin(req: any): Promise<boolean> {
+  const authorization = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return false;
+
+  const firebaseConfig = await import('../firebase-applet-config.json');
+  const apiKey = (firebaseConfig as any).default?.apiKey || (firebaseConfig as any).apiKey;
+  if (!apiKey) return false;
+
+  // Verify the ID token with Firebase Authentication; never trust decoded client claims.
+  const lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken: match[1] }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!lookup.ok) return false;
+  const identity = await lookup.json();
+  const firebaseUser = Array.isArray(identity.users) ? identity.users[0] : null;
+  if (!firebaseUser?.localId || !firebaseUser?.email) return false;
+
+  if (String(firebaseUser.email).toLowerCase() === MASTER_ADMIN_EMAIL) return true;
+
+  // Preserve delegated admins by checking their Firestore admins/{uid} record
+  // with the verified Firebase ID token and the app's configured database.
+  const adminDocUrl = new URL(
+    `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/admins/${encodeURIComponent(firebaseUser.localId)}`
+  );
+  const adminDoc = await fetch(adminDocUrl, {
+    headers: { Authorization: `Bearer ${match[1]}` },
+    signal: AbortSignal.timeout(10000),
+  });
+  return adminDoc.ok;
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
 
