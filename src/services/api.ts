@@ -269,9 +269,10 @@ export const api = {
   },
 
   async deleteLead(id: string, idToken: string): Promise<{ success: boolean; id: string }> {
-    const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
+    const res = await fetch('/api/leads', {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${idToken}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ id }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || 'Erreur lors de la suppression du prospect');
@@ -279,10 +280,10 @@ export const api = {
   },
 
   async updateLead(id: string, updates: Partial<Lead>, idToken: string): Promise<Lead> {
-    const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
+    const res = await fetch('/api/leads', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-      body: JSON.stringify(updates),
+      body: JSON.stringify({ id, ...updates }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || 'Erreur lors de la mise à jour du prospect');
