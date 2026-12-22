@@ -9,29 +9,24 @@ interface FaqItem {
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    question: 'Comment se passe la commande via WhatsApp ?',
-    answer:
-      'Lorsque vous cliquez sur "Commander sur WhatsApp", un message pré-rempli contenant le titre du livre audio, sa référence et le prix s\'ouvre directement dans votre application WhatsApp. Notre équipe vous répond immédiatement pour valider votre commande et vous envoyer votre lien d\'accès sécurisé.',
+    question: 'Comment commander un livre audio ?',
+    answer: 'Sur la fiche du livre, cliquez sur le bouton de commande WhatsApp. Un message prérempli vous permet de préciser le titre choisi. Notre équipe vous communique ensuite les modalités de commande et de règlement.',
   },
   {
-    question: 'Sous quel format et avec quelle qualité sont livrés les livres audio ?',
-    answer:
-      'Tous nos livres audio sont masterisés en studio professionnel et fournis au format MP3 haute définition (320 kbps), lisibles sur smartphone (iPhone, Android), tablette, ordinateur ou système audio de voiture. Chaque commande inclut également la synthèse texte PDF et les bonus d\'action.',
+    question: 'Comment le livre audio est-il livré ?',
+    answer: 'Les modalités et le format de livraison sont confirmés lors de votre échange WhatsApp. Les informations propres à chaque ouvrage sont également indiquées sur sa fiche.',
   },
   {
-    question: 'Puis-je écouter les livres sans connexion Internet ?',
-    answer:
-      'Absolument. Dès validation de votre commande, vous recevez un lien de téléchargement direct. Vous pouvez sauvegarder les fichiers audio sur votre appareil et les écouter hors-ligne à tout moment (en avion, en déplacement, au sport).',
+    question: 'Puis-je écouter mon livre sans connexion Internet ?',
+    answer: 'Si votre commande comprend un fichier audio téléchargeable, vous pourrez l’enregistrer sur votre appareil et l’écouter hors connexion.',
   },
   {
-    question: 'Quels sont les modes de paiement acceptés ?',
-    answer:
-      'Nous acceptons les paiements Mobile Money (Orange Money, MTN MoMo, Wave, etc.), cartes bancaires et virements selon votre localisation. Les détails vous sont transmis directement en un instant sur WhatsApp lors de votre échange.',
+    question: 'Quels moyens de paiement sont disponibles ?',
+    answer: 'Le règlement est organisé directement avec l’équipe sur WhatsApp. Les moyens disponibles et les instructions vous sont communiqués pendant cet échange.',
   },
   {
-    question: 'Les bonus annoncés sont-ils vraiment inclus gratuitement ?',
-    answer:
-      'Oui, à 100 %. Chaque livre audio commandé sur VISION BOOKS inclut l\'ensemble des bonus d\'action mentionnés sur sa fiche (guides pratiques, fiches mémo et check-lists opérationnelles) sans aucun coût supplémentaire.',
+    question: 'Les bonus sont-ils inclus avec chaque livre ?',
+    answer: 'Les éventuels bonus sont précisés sur la fiche de chaque ouvrage. Consultez sa présentation ou demandez confirmation à notre équipe avant de commander.',
   },
 ];
 
@@ -44,28 +39,28 @@ export const FaqSection: React.FC = () => {
   };
 
   return (
-    <section id="faq" className="border-b border-neutral-800 bg-neutral-950 py-20">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+    <section id="faq" className="relative overflow-hidden border-b border-white/[0.06] bg-[#0b0b0b] py-24 sm:py-28">
+      <div className="pointer-events-none absolute -top-32 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-amber-500/[0.055] blur-3xl" /><div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400">
+          <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-400">
             <HelpCircle className="h-3.5 w-3.5 text-amber-400" />
             <span>Questions Fréquentes</span>
           </div>
-          <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Tout Ce Que Vous Devez Savoir
           </h2>
-          <p className="mt-3 text-xs sm:text-sm text-neutral-400 leading-relaxed max-w-xl mx-auto">
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-neutral-400">
             Des réponses claires et immédiates pour commander vos livres audio en toute sérénité.
           </p>
         </div>
 
-        <div className="mt-12 space-y-4">
+        <div className="mt-12 space-y-3">
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
               <div
                 key={idx}
-                className="overflow-hidden rounded-2xl border border-neutral-800/80 bg-neutral-900/40 transition-colors hover:border-neutral-700"
+                className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025] transition-colors hover:border-amber-500/25 hover:bg-white/[0.04]"
               >
                 <button
                   type="button"
@@ -94,13 +89,13 @@ export const FaqSection: React.FC = () => {
           })}
         </div>
 
-        <div className="mt-10 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6 text-center sm:flex sm:items-center sm:justify-between sm:text-left">
+        <div className="mt-12 rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/[0.07] to-transparent p-6 text-center sm:flex sm:items-center sm:justify-between sm:text-left">
           <div>
             <h4 className="font-display text-sm font-bold text-white">
               Vous avez une question spécifique ?
             </h4>
             <p className="mt-1 text-xs text-neutral-400">
-              Notre équipe d'assistance est joignable 7j/7 directement sur WhatsApp.
+              Notre équipe peut répondre à vos questions avant votre commande.
             </p>
           </div>
           <a
