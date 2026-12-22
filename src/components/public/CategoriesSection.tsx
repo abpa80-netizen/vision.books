@@ -71,7 +71,7 @@ export const CategoriesSection: React.FC = () => {
   if (activeCategories.length === 0) return null;
 
   return (
-    <section id="categories" className="border-b border-neutral-800 bg-neutral-900/30 py-12 sm:py-14">
+    <section id="categories" className="border-b border-neutral-800 bg-neutral-900/30 py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <div className="max-w-2xl">
