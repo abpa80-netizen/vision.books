@@ -54,12 +54,12 @@ export const LeadMagnetHomeSection: React.FC = () => {
   };
 
   return (
-    <section id="ressource-gratuite" className="relative overflow-hidden border-b border-neutral-800 bg-gradient-to-b from-neutral-950 via-neutral-900/60 to-neutral-950 py-20">
+    <section id="ressource-gratuite" className="relative overflow-hidden border-b border-white/[0.06] bg-[#090909] py-24 sm:py-28">
       {/* Glow highlight */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute -top-24 left-1/2 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full bg-amber-500/[0.08] blur-3xl" />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-3xl border border-amber-500/30 bg-neutral-900/80 p-5 sm:p-8 shadow-2xl backdrop-blur-md lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center">
+        <div className="overflow-hidden rounded-[1.75rem] border border-amber-500/20 bg-gradient-to-br from-[#17130c] via-[#11100e] to-[#090909] p-6 shadow-[0_30px_90px_-35px_rgba(0,0,0,0.95)] sm:p-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-14">
           {/* Left Description */}
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-400">
@@ -67,11 +67,11 @@ export const LeadMagnetHomeSection: React.FC = () => {
               <span>Cadeau Exclusif · 100% Offert</span>
             </div>
 
-            <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-6 font-display text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
               {activeMagnet.title || 'Guide Pratique : Les Fondements du Succès'}
             </h2>
 
-            <p className="mt-3 text-sm leading-relaxed text-neutral-300">
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-neutral-300 sm:text-base">
               {activeMagnet.description ||
                 'Téléchargez immédiatement notre dossier stratégique pour condenser les meilleures pratiques des leaders d\'affaires et multiplier vos résultats.'}
             </p>
@@ -105,7 +105,7 @@ export const LeadMagnetHomeSection: React.FC = () => {
 
           {/* Right Form Card */}
           <div className="mt-6 lg:col-span-5 lg:mt-0">
-            <div className="rounded-2xl border border-neutral-800 bg-neutral-950/90 p-5 sm:p-6 shadow-xl">
+            <div className="rounded-2xl border border-white/[0.09] bg-black/50 p-5 shadow-2xl backdrop-blur-xl sm:p-7">
               {downloadReady ? (
                 <div className="text-center py-4 space-y-4">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
