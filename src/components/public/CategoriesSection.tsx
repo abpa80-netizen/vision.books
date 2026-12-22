@@ -71,13 +71,14 @@ export const CategoriesSection: React.FC = () => {
   if (activeCategories.length === 0) return null;
 
   return (
-    <section id="categories" className="border-b border-neutral-800 bg-neutral-900/30 py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="categories" className="relative overflow-hidden border-b border-white/[0.06] bg-[#0b0b0b] py-24 sm:py-28">
+      <div className="pointer-events-none absolute -top-32 right-0 h-80 w-80 rounded-full bg-amber-500/[0.06] blur-3xl" />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="text-xs font-semibold uppercase tracking-wider text-amber-500">Thématiques & Domaines</div>
-            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">Nos livres audio par thématique</h2>
-            <p className="mt-2 text-sm text-neutral-400">Explorez les idées et les domaines qui font progresser vos ambitions.</p>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-400">Thématiques & Domaines</div>
+            <h2 className="mt-4 font-display text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-[2.7rem]">Nos livres audio par thématique</h2>
+            <p className="mt-3 max-w-xl text-sm leading-7 text-neutral-400">Explorez les idées et les domaines qui font progresser vos ambitions.</p>
           </div>
           <div className="hidden shrink-0 gap-2 sm:flex">
             <button type="button" aria-label="Thématiques précédentes" onClick={() => railRef.current?.scrollBy({ left: -340, behavior: 'smooth' })} className="rounded-full border border-neutral-700 p-2.5 text-neutral-300 transition hover:border-amber-500 hover:text-amber-400"><ArrowLeft className="h-4 w-4" /></button>
@@ -96,15 +97,15 @@ export const CategoriesSection: React.FC = () => {
           onTouchStart={() => setIsPaused(true)}
           onTouchEnd={() => setIsPaused(false)}
           onTouchCancel={() => setIsPaused(false)}
-          className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 [scrollbar-width:thin] [scrollbar-color:#a16207_transparent]"
+          className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-6 [scrollbar-width:thin] [scrollbar-color:#a16207_transparent]"
         >
           {activeCategories.map((cat, index) => {
             const count = getProductCount(cat.slug, cat.id);
             return (
               <a key={cat.id} href={`/categorie/${cat.slug}`} onClick={(e) => { e.preventDefault(); navigateTo(`/categorie/${cat.slug}`); }}
-                className="group relative h-64 w-[78vw] max-w-[300px] shrink-0 snap-start overflow-hidden rounded-2xl border border-neutral-700/70 bg-neutral-900 text-left shadow-lg transition duration-300 hover:-translate-y-1 hover:border-amber-500/60 sm:h-72 sm:w-[300px]">
+                className="group relative h-64 w-[78vw] max-w-[300px] shrink-0 snap-start overflow-hidden rounded-[1.35rem] border border-white/10 bg-neutral-900 text-left shadow-[0_24px_70px_-30px_rgba(0,0,0,0.9)] transition duration-300 hover:-translate-y-1 hover:border-amber-500/60 sm:h-72 sm:w-[300px]">
                 <img src={getImage(cat.name, cat.description || '')} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/55 to-neutral-950/5" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/65 to-black/10" />
                 <div className="absolute inset-x-0 bottom-0 p-5">
                   <div className="mb-3 flex items-center justify-between">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-black/30 text-2xl backdrop-blur-sm" role="img" aria-label={cat.name}>{cat.icon}</span>
