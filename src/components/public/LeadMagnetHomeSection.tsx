@@ -54,7 +54,7 @@ export const LeadMagnetHomeSection: React.FC = () => {
   };
 
   return (
-    <section id="ressource-gratuite" className="relative overflow-hidden border-b border-neutral-800 bg-gradient-to-b from-neutral-950 via-neutral-900/60 to-neutral-950 py-12 sm:py-14">
+    <section id="ressource-gratuite" className="relative overflow-hidden border-b border-neutral-800 bg-gradient-to-b from-neutral-950 via-neutral-900/60 to-neutral-950 py-20">
       {/* Glow highlight */}
       <div className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl" />
 
