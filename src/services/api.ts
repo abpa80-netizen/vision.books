@@ -1,6 +1,49 @@
 import { Category, Product, VipPack, Lead, LeadMagnetMarketingContent, CategorySuggestion } from '../types';
 
 export const api = {
+  // Protected Supabase catalog administration (Firebase token retained temporarily for admin identity).
+  async getAdminCatalog(idToken: string): Promise<{ products: Product[]; categories: Category[]; leadMagnets: any[] }> {
+    const res = await fetch('/api/admin-catalog', {
+      headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Impossible de charger le catalogue Supabase.');
+    return json;
+  },
+
+  async saveAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets', record: any, idToken: string): Promise<any> {
+    const res = await fetch('/api/admin-catalog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ table, record }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Enregistrement Supabase impossible.');
+    return json;
+  },
+
+  async updateAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets', id: string, record: any, idToken: string): Promise<any> {
+    const res = await fetch('/api/admin-catalog', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ table, id, record }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Mise à jour Supabase impossible.');
+    return json;
+  },
+
+  async deleteAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets', id: string, idToken: string): Promise<void> {
+    const res = await fetch('/api/admin-catalog', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ table, id }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Suppression Supabase impossible.');
+  },
+
   // File / Image upload
   async uploadFile(file: File): Promise<{ url: string; filename: string; size: number }> {
     const base64 = await new Promise<string>((resolve, reject) => {

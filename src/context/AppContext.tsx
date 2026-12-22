@@ -4,14 +4,8 @@ import { useAuth } from './AuthContext';
 import { api } from '../services/api';
 import {
   subscribeProducts,
-  saveProductToFirestore,
-  deleteProductFromFirestore,
   subscribeCategories,
-  saveCategoryToFirestore,
-  deleteCategoryFromFirestore,
   subscribeLeadMagnets,
-  saveLeadMagnetToFirestore,
-  deleteLeadMagnetFromFirestore,
   subscribeTestimonials,
   saveTestimonialToFirestore,
   deleteTestimonialFromFirestore,
@@ -189,72 +183,84 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     // Firestore starts empty by design. Never auto-insert demo catalogue data.
 
-    // 2. Real-time Firestore Listeners
+    // Catalog and Lead Magnets: Supabase is the admin source of truth.
     let unsubProds = () => {};
     let unsubCats = () => {};
-    let catalogRequestCancelled = false;
-
-    const useSupabaseDemoCatalog =
-      import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true' && !isAdmin;
-
-    if (useSupabaseDemoCatalog) {
-      fetch('/api/catalog', { method: 'GET', headers: { Accept: 'application/json' } })
-        .then(async (response) => {
-          if (!response.ok) throw new Error(`Catalogue Supabase indisponible (${response.status}).`);
-          return response.json();
-        })
-        .then((data) => {
-          if (catalogRequestCancelled) return;
-          if (!Array.isArray(data.categories) || !Array.isArray(data.products) || data.source !== 'supabase') {
-            throw new Error('Format de catalogue Supabase invalide.');
-          }
-          setCategories(data.categories);
-          setProducts(data.products);
-        })
-        .catch((error) => {
-          console.error('[Supabase] Catalogue Preview indisponible, retour à Firebase :', error);
-          if (catalogRequestCancelled) return;
-          unsubProds = subscribeProducts((items) => setProducts(items), false);
-          unsubCats = subscribeCategories((items) => setCategories(items), false);
-        });
-    } else {
-      unsubProds = subscribeProducts((items) => {
-        setProducts(items);
-      }, isAdmin);
-
-      unsubCats = subscribeCategories((items) => {
-        setCategories(items);
-      }, isAdmin);
-    }
-
     let unsubLms = () => {};
+    let adminCatalogRequestCancelled = false;
+    let catalogRequestCancelled = false;
     let leadMagnetsRequestCancelled = false;
-    const useSupabaseDemoLeadMagnets =
-      import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true' && !isAdmin;
 
-    if (isAdmin) {
-      // Keep the complete admin workflow and real-time edits on Firebase for now.
-      unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), true);
-    } else if (useSupabaseDemoLeadMagnets) {
-      fetch('/api/lead-magnets', { method: 'GET', headers: { Accept: 'application/json' } })
-        .then(async (response) => {
-          if (!response.ok) throw new Error(`Lead Magnets Supabase indisponibles (${response.status}).`);
-          return response.json();
-        })
+    if (isAdmin && user) {
+      user.getIdToken()
+        .then((idToken) => api.getAdminCatalog(idToken))
         .then((data) => {
-          if (leadMagnetsRequestCancelled) return;
-          if (!Array.isArray(data.leadMagnets) || data.source !== 'supabase') {
-            throw new Error('Format Lead Magnets Supabase invalide.');
+          if (adminCatalogRequestCancelled) return;
+          if (!Array.isArray(data.products) || !Array.isArray(data.categories) || !Array.isArray(data.leadMagnets)) {
+            throw new Error('Réponse du catalogue Supabase invalide.');
           }
+          setProducts(data.products);
+          setCategories(data.categories);
           setLeadMagnets(data.leadMagnets);
         })
         .catch((error) => {
-          console.error('[Supabase] Lead Magnets Preview indisponibles, retour à Firebase :', error);
-          if (leadMagnetsRequestCancelled) return;
-          unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), false);
+          if (adminCatalogRequestCancelled) return;
+          console.error('[Supabase] Admin catalog load failed:', error);
+          setProducts([]);
+          setCategories([]);
+          setLeadMagnets([]);
+          showToast(error?.message || 'Impossible de charger le catalogue Supabase.', 'error');
         });
+      unsubProds = () => { adminCatalogRequestCancelled = true; };
+      unsubCats = () => {};
+      unsubLms = () => {};
     } else {
-      unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), false);
+      const useSupabaseDemoCatalog =
+        import.meta.env.VITE_SUPABASE_CATALOG_ENABLED === 'true';
+
+      if (useSupabaseDemoCatalog) {
+        fetch('/api/catalog', { method: 'GET', headers: { Accept: 'application/json' } })
+          .then(async (response) => {
+            if (!response.ok) throw new Error(`Catalogue Supabase indisponible (${response.status}).`);
+            return response.json();
+          })
+          .then((data) => {
+            if (catalogRequestCancelled) return;
+            if (!Array.isArray(data.categories) || !Array.isArray(data.products) || data.source !== 'supabase') {
+              throw new Error('Format de catalogue Supabase invalide.');
+            }
+            setCategories(data.categories);
+            setProducts(data.products);
+          })
+          .catch((error) => {
+            console.error('[Supabase] Catalogue public indisponible :', error);
+            if (catalogRequestCancelled) return;
+            unsubProds = subscribeProducts((items) => setProducts(items), false);
+            unsubCats = subscribeCategories((items) => setCategories(items), false);
+          });
+
+        fetch('/api/lead-magnets', { method: 'GET', headers: { Accept: 'application/json' } })
+          .then(async (response) => {
+            if (!response.ok) throw new Error(`Lead Magnets Supabase indisponibles (${response.status}).`);
+            return response.json();
+          })
+          .then((data) => {
+            if (leadMagnetsRequestCancelled) return;
+            if (!Array.isArray(data.leadMagnets) || data.source !== 'supabase') {
+              throw new Error('Format Lead Magnets Supabase invalide.');
+            }
+            setLeadMagnets(data.leadMagnets);
+          })
+          .catch((error) => {
+            console.error('[Supabase] Lead Magnets publics indisponibles :', error);
+            if (leadMagnetsRequestCancelled) return;
+            unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), false);
+          });
+      } else {
+        unsubProds = subscribeProducts((items) => setProducts(items), false);
+        unsubCats = subscribeCategories((items) => setCategories(items), false);
+        unsubLms = subscribeLeadMagnets((items) => setLeadMagnets(items), false);
+      }
     }
 
     const unsubTestis = subscribeTestimonials((items) => {
@@ -390,7 +396,7 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
       unsubSettings();
       unsubVip();
     };
-  }, [isAdmin, refreshData]);
+  }, [isAdmin, user, refreshData, showToast]);
 
   // Chargement des prospects via l'API Supabase protégée par le jeton Firebase.
   const refreshLeads = useCallback(async () => {
@@ -414,8 +420,14 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
   }, [isAdmin, user]);
 
   // ----------------------------------------------------
-  // CATEGORY DATABASE ACTIONS
   // ----------------------------------------------------
+  // CATEGORY + PRODUCT DATABASE ACTIONS (SUPABASE)
+  // ----------------------------------------------------
+
+  const requireAdminToken = async (): Promise<string> => {
+    if (!isAdmin || !user) throw new Error('Session administrateur requise. Reconnectez-vous.');
+    return user.getIdToken();
+  };
 
   const addCategory = async (categoryData: Partial<Category>): Promise<Category> => {
     const slug = (categoryData.name || '').toLowerCase().normalize('NFD')
@@ -423,16 +435,17 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
     const created: Category = {
       id: `cat-${Date.now()}`,
       name: categoryData.name || '',
-      slug: slug || `cat-${Date.now()}`,
+      slug: categoryData.slug || slug || `cat-${Date.now()}`,
       icon: categoryData.icon || '📚',
       description: categoryData.description || '',
       is_active: categoryData.is_active !== false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    };
-    await saveCategoryToFirestore(created);
+      is_demo: true,
+    } as Category;
+    await api.saveAdminCatalogRecord('categories', created, await requireAdminToken());
     setCategories((prev) => [...prev, created]);
-    showToast(`Catégorie "${created.name}" enregistrée dans Firestore.`);
+    showToast(`Catégorie "${created.name}" enregistrée dans Supabase.`);
     return created;
   };
 
@@ -440,25 +453,22 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
     const current = categories.find((item) => item.id === id);
     if (!current) throw new Error('Catégorie introuvable.');
     const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
-    await saveCategoryToFirestore(updated);
+    await api.updateAdminCatalogRecord('categories', id, updated, await requireAdminToken());
     setCategories((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast('Catégorie mise à jour dans Firestore.');
+    showToast('Catégorie mise à jour dans Supabase.');
     return updated;
   };
 
   const toggleCategoryStatus = async (id: string): Promise<void> => {
     const current = categories.find((item) => item.id === id);
     if (!current) throw new Error('Catégorie introuvable.');
-    const updated = { ...current, is_active: !current.is_active, updated_at: new Date().toISOString() };
-    await saveCategoryToFirestore(updated);
-    setCategories((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast(`Catégorie ${updated.is_active ? 'activée' : 'désactivée'}.`);
+    await updateCategory(id, { is_active: !current.is_active });
   };
 
   const deleteCategory = async (id: string): Promise<void> => {
-    await deleteCategoryFromFirestore(id);
+    await api.deleteAdminCatalogRecord('categories', id, await requireAdminToken());
     setCategories((prev) => prev.filter((item) => item.id !== id));
-    showToast('Catégorie supprimée de Firestore.');
+    showToast('Catégorie supprimée de Supabase.');
   };
 
   const addProduct = async (productData: Partial<Product>): Promise<Product> => {
@@ -468,7 +478,7 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
       id: `prod-${Date.now()}`,
       title: productData.title || '',
       author: productData.author || '',
-      slug: slug || `prod-${Date.now()}`,
+      slug: productData.slug || slug || `prod-${Date.now()}`,
       cover: productData.cover || '',
       category: productData.category || '',
       normal_price: productData.normal_price || 0,
@@ -477,16 +487,25 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
       full_description: productData.full_description || '',
       key_points: productData.key_points || [],
       bonus: productData.bonus || '',
+      cta_text: productData.cta_text || '',
       audio_url: productData.audio_url || '',
+      audio_download_url: productData.audio_download_url || '',
+      product_details: productData.product_details || '',
       product_url: productData.product_url || `/produits/${slug}`,
       is_best_seller: Boolean(productData.is_best_seller),
       is_active: productData.is_active !== false,
+      format: productData.format || 'audiobook',
+      urgency_active: Boolean(productData.urgency_active),
+      urgency_end_date: productData.urgency_end_date || '',
+      urgency_text: productData.urgency_text || '',
+      urgency_badge: productData.urgency_badge || '',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    };
-    await saveProductToFirestore(created);
+      is_demo: true,
+    } as Product;
+    await api.saveAdminCatalogRecord('products', created, await requireAdminToken());
     setProducts((prev) => [created, ...prev]);
-    showToast(`Livre audio "${created.title}" enregistré dans Firestore.`);
+    showToast(`Livre audio "${created.title}" enregistré dans Supabase.`);
     return created;
   };
 
@@ -494,34 +513,28 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
     const current = products.find((item) => item.id === id);
     if (!current) throw new Error('Livre audio introuvable.');
     const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
-    await saveProductToFirestore(updated);
+    await api.updateAdminCatalogRecord('products', id, updated, await requireAdminToken());
     setProducts((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast('Livre audio mis à jour dans Firestore.');
+    showToast('Livre audio mis à jour dans Supabase.');
     return updated;
   };
 
   const toggleProductActive = async (id: string): Promise<void> => {
     const current = products.find((item) => item.id === id);
     if (!current) throw new Error('Livre audio introuvable.');
-    const updated = { ...current, is_active: !current.is_active, updated_at: new Date().toISOString() };
-    await saveProductToFirestore(updated);
-    setProducts((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast(`Livre audio ${updated.is_active ? 'activé' : 'désactivé'}.`);
+    await updateProduct(id, { is_active: !current.is_active });
   };
 
   const toggleProductBestSeller = async (id: string): Promise<void> => {
     const current = products.find((item) => item.id === id);
     if (!current) throw new Error('Livre audio introuvable.');
-    const updated = { ...current, is_best_seller: !current.is_best_seller, updated_at: new Date().toISOString() };
-    await saveProductToFirestore(updated);
-    setProducts((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast(`Livre audio ${updated.is_best_seller ? 'marqué Best-Seller' : 'retiré des Best-Sellers'}.`);
+    await updateProduct(id, { is_best_seller: !current.is_best_seller });
   };
 
   const deleteProduct = async (id: string): Promise<void> => {
-    await deleteProductFromFirestore(id);
+    await api.deleteAdminCatalogRecord('products', id, await requireAdminToken());
     setProducts((prev) => prev.filter((item) => item.id !== id));
-    showToast('Livre audio supprimé de Firestore.');
+    showToast('Livre audio supprimé de Supabase.');
   };
 
   const addTestimonial = async (data: Partial<Testimonial>): Promise<Testimonial> => {
@@ -735,10 +748,7 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
   const toggleLeadMagnetStatus = async (id: string): Promise<void> => {
     const current = leadMagnets.find((item) => item.id === id);
     if (!current) throw new Error('Ressource introuvable.');
-    const updated = { ...current, active: !current.active, status: current.active ? 'brouillon' : 'actif' };
-    await saveLeadMagnetToFirestore(updated);
-    setLeadMagnets((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast('Statut de la ressource mis à jour dans Firestore.');
+    await updateLeadMagnet(id, { active: !current.active, status: current.active ? 'brouillon' : 'actif' });
   };
 
   const addLeadMagnet = async (lmData: any): Promise<LeadMagnet> => {
@@ -747,6 +757,8 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
     const created: LeadMagnet = {
       id: `lm-${Date.now()}`,
       title: lmData.title || '',
+      subtitle: lmData.subtitle || '',
+      marketing_content: lmData.marketing_content || '',
       slug: slug || `lm-${Date.now()}`,
       image: lmData.image || '',
       description: lmData.description || '',
@@ -754,30 +766,38 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
       file_url: lmData.file_url || '',
       active: lmData.active !== false,
       created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
       downloads_count: 0,
       downloadsCount: 0,
       status: lmData.active === false ? 'brouillon' : 'actif',
-    };
-    await saveLeadMagnetToFirestore(created);
+      format: lmData.format || 'ebook',
+      topic: lmData.topic || lmData.title || '',
+      target_audience: lmData.target_audience || '',
+      raw_content: lmData.raw_content || '',
+      hook: lmData.hook || '',
+      cta_text: lmData.cta_text || 'Télécharger gratuitement',
+      is_demo: true,
+    } as LeadMagnet;
+    await api.saveAdminCatalogRecord('lead_magnets', created, await requireAdminToken());
     setLeadMagnets((prev) => [created, ...prev]);
-    showToast(`Ressource "${created.title}" enregistrée dans Firestore.`);
+    showToast(`Ressource "${created.title}" enregistrée dans Supabase.`);
     return created;
   };
 
   const updateLeadMagnet = async (id: string, updates: Partial<LeadMagnet>): Promise<LeadMagnet> => {
     const current = leadMagnets.find((item) => item.id === id);
     if (!current) throw new Error('Ressource introuvable.');
-    const updated = { ...current, ...updates };
-    await saveLeadMagnetToFirestore(updated);
+    const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
+    await api.updateAdminCatalogRecord('lead_magnets', id, updated, await requireAdminToken());
     setLeadMagnets((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast('Ressource mise à jour dans Firestore.');
+    showToast('Ressource mise à jour dans Supabase.');
     return updated;
   };
 
   const deleteLeadMagnet = async (id: string): Promise<void> => {
-    await deleteLeadMagnetFromFirestore(id);
+    await api.deleteAdminCatalogRecord('lead_magnets', id, await requireAdminToken());
     setLeadMagnets((prev) => prev.filter((item) => item.id !== id));
-    showToast('Ressource supprimée de Firestore.');
+    showToast('Ressource supprimée de Supabase.');
   };
 
   const updateSettings = async (newSettings: Record<string, string>): Promise<Record<string, string>> => {
