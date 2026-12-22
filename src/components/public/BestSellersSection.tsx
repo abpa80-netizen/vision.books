@@ -19,7 +19,7 @@ export const BestSellersSection: React.FC = () => {
   if (bestSellers.length === 0) return null;
 
   return (
-    <section id="bestsellers" className="border-b border-neutral-800 bg-neutral-950 py-12 sm:py-14">
+    <section id="bestsellers" className="border-b border-neutral-800 bg-neutral-950 py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
@@ -45,7 +45,7 @@ export const BestSellersSection: React.FC = () => {
         </div>
 
         {/* Best sellers grid (2 per row on mobile, 3 per row on desktop) */}
-        <div className="mt-8 sm:mt-12 grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {bestSellers.slice(0, 6).map((book) => (
             <ProductCard
               key={book.id}

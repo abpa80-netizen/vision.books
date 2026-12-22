@@ -16,9 +16,9 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="border-t border-neutral-800 bg-neutral-950 py-10 sm:py-12 text-neutral-400">
+    <footer className="border-t border-neutral-800 bg-neutral-950 py-16 text-neutral-400">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-5">
           {/* Brand Col */}
           <div className="lg:col-span-2">
             <div className="flex items-center gap-3">
