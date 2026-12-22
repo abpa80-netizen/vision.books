@@ -2,7 +2,7 @@
  * Server-side capture of public Lead Magnet requests.
  * The service-role key stays on the server; this endpoint is POST-only.
  */
-import firebaseConfig from '../firebase-applet-config.json';
+import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' };
 
 /**
  * Server-side capture and private admin access for Lead Magnet prospects.
