@@ -1,7 +1,5 @@
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { auth, app } from '../lib/firebase';
+import { auth } from '../lib/firebase';
 
-const storage = getStorage(app);
 const ADMIN_EMAIL = 'barkissac80@gmail.com';
 
 export async function uploadAdminFile(file: File, folder: 'images' | 'documents'): Promise<string> {
@@ -27,12 +25,33 @@ export async function uploadAdminFile(file: File, folder: 'images' | 'documents'
     throw new Error(isImage ? 'L’image doit faire moins de 25 Mo.' : 'Le fichier doit faire moins de 100 Mo.');
   }
 
-  const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'upload';
-  const objectPath = `public-assets/${folder}/${user.uid}/${Date.now()}-${safeName}`;
-  const fileRef = ref(storage, objectPath);
-  await uploadBytes(fileRef, file, {
-    contentType: file.type,
-    customMetadata: { uploadedBy: user.uid, originalName: safeName },
+  const idToken = await user.getIdToken();
+  const signResponse = await fetch('/api/admin-storage-upload', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ filename: file.name, contentType: file.type, folder }),
   });
-  return getDownloadURL(fileRef);
+  const signResult = await signResponse.json().catch(() => ({}));
+  if (!signResponse.ok || !signResult.uploadUrl || !signResult.publicUrl) {
+    throw new Error(signResult.error || 'Impossible de préparer le téléversement Supabase.');
+  }
+
+  const uploadResponse = await fetch(signResult.uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': file.type,
+      'x-upsert': 'false',
+    },
+    body: file,
+  });
+  if (!uploadResponse.ok) {
+    const detail = await uploadResponse.text().catch(() => '');
+    console.error('[supabase-storage-upload] Upload failed:', uploadResponse.status, detail);
+    throw new Error('Le téléversement vers Supabase a échoué. Réessayez.');
+  }
+
+  return signResult.publicUrl as string;
 }
