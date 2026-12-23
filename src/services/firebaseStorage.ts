@@ -1,11 +1,9 @@
 import { auth } from '../lib/firebase';
 
-const ADMIN_EMAIL = 'barkissac80@gmail.com';
-
 export async function uploadAdminFile(file: File, folder: 'images' | 'documents'): Promise<string> {
   const user = auth.currentUser;
-  if (!user || user.email?.toLowerCase() !== ADMIN_EMAIL) {
-    throw new Error('Connectez-vous avec le compte administrateur pour téléverser un fichier.');
+  if (!user) {
+    throw new Error('Connectez-vous avec votre compte administrateur pour téléverser un fichier.');
   }
 
   const isImage = folder === 'images';
