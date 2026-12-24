@@ -265,7 +265,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let unsubVip = () => {};
 
     if (!isAdmin) {
-      fetch('/api/content', { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' })
+      fetch('/api/public-content', { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' })
         .then(async (response) => {
           if (!response.ok) throw new Error(`Contenus Supabase indisponibles (${response.status}).`);
           return response.json();
