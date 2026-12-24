@@ -72,10 +72,15 @@ export default async function handler(req: any, res: any) {
         if (!response.ok) throw new Error(`Lecture Supabase impossible pour ${table} (${response.status}).`);
         return response.json();
       };
-      const [products, categories, leadMagnets] = await Promise.all([
+      const [products, categories, leadMagnets, testimonials, blogPosts, settingsRows, vipPacks] = await Promise.all([
         readTable('products'), readTable('categories'), readTable('lead_magnets'),
+        readTable('testimonials'), readTable('blog_posts'), readTable('site_settings'), readTable('vip_packs'),
       ]);
-      return res.status(200).json({ source: 'supabase', products, categories, leadMagnets });
+      return res.status(200).json({
+        source: 'supabase', products, categories, leadMagnets, testimonials, blogPosts,
+        settings: Object.fromEntries(settingsRows.map((row: any) => [row.key, row.value])),
+        vipPack: vipPacks.find((pack: any) => pack.id === 'default') || vipPacks[0] || null,
+      });
     }
 
     const table = String(req.body?.table || '');
