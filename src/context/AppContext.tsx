@@ -202,6 +202,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setProducts(data.products);
           setCategories(data.categories);
           setLeadMagnets(data.leadMagnets);
+          setTestimonials(Array.isArray(data.testimonials) ? data.testimonials : []);
+          setBlogPosts(Array.isArray(data.blogPosts) ? data.blogPosts.map((post: any) => ({
+            ...post, readTime: post.read_time || post.readtime || '5 min',
+            imageUrl: post.image_url || post.imageurl || '',
+          })) : []);
+          setSettings(data.settings && typeof data.settings === 'object' ? data.settings : {});
+          setVipPack(data.vipPack || null);
         })
         .catch((error) => {
           if (adminCatalogRequestCancelled) return;
@@ -549,9 +556,9 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
       audiobook_title: data.audiobook_title || data.audiobookTitle || '',
       is_active: data.is_active === true,
     };
-    await saveTestimonialToFirestore(created);
+    await api.saveAdminCatalogRecord('testimonials', created, await requireAdminToken());
     setTestimonials((prev) => [created, ...prev]);
-    showToast('Témoignage enregistré dans Firestore.');
+    showToast('Témoignage enregistré dans Supabase.');
     return created;
   };
 
@@ -559,9 +566,9 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
     const current = testimonials.find((item) => item.id === id);
     if (!current) throw new Error('Témoignage introuvable.');
     const updated = { ...current, ...updates };
-    await saveTestimonialToFirestore(updated);
+    await api.updateAdminCatalogRecord('testimonials', id, updated, await requireAdminToken());
     setTestimonials((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast('Témoignage mis à jour dans Firestore.');
+    showToast('Témoignage mis à jour dans Supabase.');
     return updated;
   };
 
@@ -569,15 +576,15 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
     const current = testimonials.find((item) => item.id === id);
     if (!current) throw new Error('Témoignage introuvable.');
     const updated = { ...current, is_active: !current.is_active };
-    await saveTestimonialToFirestore(updated);
+    await api.updateAdminCatalogRecord('testimonials', id, updated, await requireAdminToken());
     setTestimonials((prev) => prev.map((item) => item.id === id ? updated : item));
     showToast(`Témoignage ${updated.is_active ? 'publié' : 'dépublié'}.`);
   };
 
   const deleteTestimonial = async (id: string): Promise<void> => {
-    await deleteTestimonialFromFirestore(id);
+    await api.deleteAdminCatalogRecord('testimonials', id, await requireAdminToken());
     setTestimonials((prev) => prev.filter((item) => item.id !== id));
-    showToast('Témoignage supprimé de Firestore.');
+    showToast('Témoignage supprimé de Supabase.');
   };
 
   const addBlogPost = async (data: Partial<BlogPost>): Promise<BlogPost> => {
@@ -596,9 +603,10 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
       imageUrl: data.imageUrl || data.image_url || '',
       is_published: data.is_published !== false,
     };
-    await saveBlogPostToFirestore(created);
+    const supabasePost = { ...created, read_time: created.readTime, image_url: created.imageUrl };
+    await api.saveAdminCatalogRecord('blog_posts', supabasePost, await requireAdminToken());
     setBlogPosts((prev) => [created, ...prev]);
-    showToast('Article enregistré dans Firestore.');
+    showToast('Article enregistré dans Supabase.');
     return created;
   };
 
@@ -606,9 +614,10 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
     const current = blogPosts.find((item) => item.id === id);
     if (!current) throw new Error('Article introuvable.');
     const updated = { ...current, ...updates };
-    await saveBlogPostToFirestore(updated);
+    const supabasePost = { ...updated, read_time: updated.readTime, image_url: updated.imageUrl };
+    await api.updateAdminCatalogRecord('blog_posts', id, supabasePost, await requireAdminToken());
     setBlogPosts((prev) => prev.map((item) => item.id === id ? updated : item));
-    showToast('Article mis à jour dans Firestore.');
+    showToast('Article mis à jour dans Supabase.');
     return updated;
   };
 
@@ -616,15 +625,16 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
     const current = blogPosts.find((item) => item.id === id);
     if (!current) throw new Error('Article introuvable.');
     const updated = { ...current, is_published: !current.is_published };
-    await saveBlogPostToFirestore(updated);
+    const supabasePost = { ...updated, read_time: updated.readTime, image_url: updated.imageUrl };
+    await api.updateAdminCatalogRecord('blog_posts', id, supabasePost, await requireAdminToken());
     setBlogPosts((prev) => prev.map((item) => item.id === id ? updated : item));
     showToast(`Article ${updated.is_published ? 'publié' : 'dépublié'}.`);
   };
 
   const deleteBlogPost = async (id: string): Promise<void> => {
-    await deleteBlogPostFromFirestore(id);
+    await api.deleteAdminCatalogRecord('blog_posts', id, await requireAdminToken());
     setBlogPosts((prev) => prev.filter((item) => item.id !== id));
-    showToast('Article supprimé de Firestore.');
+    showToast('Article supprimé de Supabase.');
   };
 
   const updateLeadStatus = async (id: string, status: Lead['status']): Promise<void> => {
@@ -801,33 +811,36 @@ Penser comme un investisseur, c'est apprendre à analyser avant d'agir, à disti
   };
 
   const updateSettings = async (newSettings: Record<string, string>): Promise<Record<string, string>> => {
-    await Promise.all(Object.entries(newSettings).map(([key, value]) => saveSettingToFirestore(key, value)));
+    const token = await requireAdminToken();
+    await Promise.all(Object.entries(newSettings).map(([key, value]) =>
+      api.saveAdminCatalogRecord('site_settings', { id: key, key, value: String(value), updated_at: new Date().toISOString() }, token)
+    ));
     setSettings((prev) => ({ ...prev, ...newSettings }));
-    showToast('Paramètres enregistrés dans Firestore.');
+    showToast('Paramètres enregistrés dans Supabase.');
     return newSettings;
   };
 
   const updateVipPack = async (data: Partial<VipPack>): Promise<VipPack> => {
     const updated = { ...(vipPack || { id: 'default' }), ...data, id: 'default' } as VipPack;
-    await saveVipPackToFirestore(updated);
+    await api.saveAdminCatalogRecord('vip_packs', updated, await requireAdminToken());
     setVipPack(updated);
-    showToast('Pack VIP enregistré dans Firestore.', 'success');
+    showToast('Pack VIP enregistré dans Supabase.', 'success');
     return updated;
   };
 
   const toggleVipPackActive = async (): Promise<VipPack | null> => {
     if (!vipPack) return null;
     const updated = { ...vipPack, is_active: !vipPack.is_active };
-    await saveVipPackToFirestore(updated);
+    await api.updateAdminCatalogRecord('vip_packs', updated.id, updated, await requireAdminToken());
     setVipPack(updated);
-    showToast(`Pack VIP ${updated.is_active ? 'activé' : 'désactivé'}.`, 'info');
+    showToast(`Pack VIP ${updated.is_active ? 'activé' : 'désactivé'} dans Supabase.`, 'info');
     return updated;
   };
 
   const deleteVipPack = async (): Promise<void> => {
-    await deleteVipPackFromFirestore();
+    await api.deleteAdminCatalogRecord('vip_packs', vipPack?.id || 'default', await requireAdminToken());
     setVipPack(null);
-    showToast('Pack VIP supprimé de Firestore.', 'info');
+    showToast('Pack VIP supprimé de Supabase.', 'info');
   };
 
   return (
