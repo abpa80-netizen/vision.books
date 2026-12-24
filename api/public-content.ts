@@ -37,7 +37,7 @@ export default async function handler(req: any, res: any) {
     const [testimonials, blogPosts, settingsRows, vipPacks] = await Promise.all([
       read('testimonials', 'select=id,name,role,company,avatar_url,content,rating,audiobook_title,is_active,created_at,updated_at&is_active=eq.true&order=created_at.desc'),
       read('blog_posts', 'select=id,title,slug,excerpt,content,category,author,date,read_time,image_url,is_published,created_at,updated_at&is_published=eq.true&order=created_at.desc'),
-      read('site_settings', 'select=key,value&order=key.asc'),
+      read('site_settings', 'select=key,value&key=in.(whatsapp_number,platform_name,tagline,support_email,currency)&order=key.asc'),
       read('vip_packs', 'select=*&is_active=eq.true&show_on_home=eq.true&order=created_at.desc&limit=1'),
     ]);
     return res.status(200).json({
