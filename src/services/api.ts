@@ -2,7 +2,7 @@ import { Category, Product, VipPack, Lead, LeadMagnetMarketingContent, CategoryS
 
 export const api = {
   // Protected Supabase catalog administration (Firebase token retained temporarily for admin identity).
-  async getAdminCatalog(idToken: string): Promise<{ products: Product[]; categories: Category[]; leadMagnets: any[] }> {
+  async getAdminCatalog(idToken: string): Promise<{ products: Product[]; categories: Category[]; leadMagnets: any[]; testimonials: any[]; blogPosts: any[]; settings: Record<string, string>; vipPack: VipPack | null }> {
     const res = await fetch('/api/admin-catalog', {
       headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
       cache: 'no-store',
@@ -12,7 +12,7 @@ export const api = {
     return json;
   },
 
-  async saveAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets', record: any, idToken: string): Promise<any> {
+  async saveAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets' | 'testimonials' | 'blog_posts' | 'site_settings' | 'vip_packs', record: any, idToken: string): Promise<any> {
     const res = await fetch('/api/admin-catalog', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
@@ -23,7 +23,7 @@ export const api = {
     return json;
   },
 
-  async updateAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets', id: string, record: any, idToken: string): Promise<any> {
+  async updateAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets' | 'testimonials' | 'blog_posts' | 'site_settings' | 'vip_packs', id: string, record: any, idToken: string): Promise<any> {
     const res = await fetch('/api/admin-catalog', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
@@ -34,7 +34,7 @@ export const api = {
     return json;
   },
 
-  async deleteAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets', id: string, idToken: string): Promise<void> {
+  async deleteAdminCatalogRecord(table: 'products' | 'categories' | 'lead_magnets' | 'testimonials' | 'blog_posts' | 'site_settings' | 'vip_packs', id: string, idToken: string): Promise<void> {
     const res = await fetch('/api/admin-catalog', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
