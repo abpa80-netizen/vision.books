@@ -1,3 +1,4 @@
+import { createSign } from 'node:crypto';
 import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' };
 
 const FIREBASE_PROJECT_ID = 'gen-lang-client-0082810984';
@@ -29,7 +30,62 @@ async function verifyFirebaseAdmin(req: any): Promise<boolean> {
   return adminDoc.ok;
 }
 
-async function countCollection(collectionName: string, idToken: string) {
+async function getFirestoreAccessToken(): Promise<string> {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw new Error('Compte de service Firebase absent de la configuration serveur.');
+
+  let serviceAccount: any;
+  try {
+    serviceAccount = JSON.parse(raw);
+  } catch {
+    throw new Error('Configuration du compte de service Firebase invalide.');
+  }
+
+  if (
+    serviceAccount.project_id !== FIREBASE_PROJECT_ID ||
+    typeof serviceAccount.client_email !== 'string' ||
+    typeof serviceAccount.private_key !== 'string'
+  ) {
+    throw new Error('Le compte de service Firebase ne correspond pas au projet attendu.');
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value: string) => Buffer.from(value).toString('base64url');
+  const header = encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claims = encode(JSON.stringify({
+    iss: serviceAccount.client_email,
+    scope: 'https://www.googleapis.com/auth/datastore',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 3600,
+  }));
+  const unsignedAssertion = `${header}.${claims}`;
+  const signer = createSign('RSA-SHA256');
+  signer.update(unsignedAssertion);
+  signer.end();
+  const assertion = `${unsignedAssertion}.${signer.sign(serviceAccount.private_key).toString('base64url')}`;
+
+  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+
+  if (!tokenResponse.ok) {
+    throw new Error('Authentification du compte de service Firebase refusée. Vérifier ses autorisations Google Cloud IAM.');
+  }
+  const tokenData = await tokenResponse.json();
+  if (typeof tokenData.access_token !== 'string' || !tokenData.access_token) {
+    throw new Error('Jeton Google Cloud absent dans la réponse Firebase.');
+  }
+  return tokenData.access_token;
+}
+
+async function countCollection(collectionName: string, accessToken: string) {
   let pageToken = '';
   let count = 0;
   const ids: string[] = [];
@@ -38,7 +94,7 @@ async function countCollection(collectionName: string, idToken: string) {
     url.searchParams.set('pageSize', '1000');
     if (pageToken) url.searchParams.set('pageToken', pageToken);
     const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${idToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
       signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) {
@@ -73,9 +129,13 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
+    // The Firebase ID token authenticates the admin above. A server-side
+    // service-account token is used only for this read-only migration audit,
+    // so Firestore authorizes it through Google Cloud IAM rather than client rules.
+    const firestoreAccessToken = await getFirestoreAccessToken();
     const [testimonials, blogPosts] = await Promise.all([
-      countCollection('testimonials', match[1]),
-      countCollection('blog_posts', match[1]),
+      countCollection('testimonials', firestoreAccessToken),
+      countCollection('blog_posts', firestoreAccessToken),
     ]);
     return res.status(200).json({
       source: 'firebase',
