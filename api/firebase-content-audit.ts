@@ -6,7 +6,7 @@ const MASTER_ADMIN_EMAIL = 'barkissac80@gmail.com';
 
 async function verifyFirebaseAdmin(req: any): Promise<boolean> {
   const authorization = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match || !firebaseConfig.apiKey) return false;
 
   const lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`, {
@@ -67,7 +67,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const authorization = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match || !(await verifyFirebaseAdmin(req))) {
     return res.status(403).json({ error: 'Accès administrateur requis.' });
   }
