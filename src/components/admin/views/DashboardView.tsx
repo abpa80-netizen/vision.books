@@ -26,6 +26,7 @@ import { useApp } from '../../../context/AppContext';
 import { api } from '../../../services/api';
 import { AnalyticsStats } from '../../../types';
 import { trackSiteVisit, trackProductClick, trackWhatsAppClick } from '../../../services/analytics';
+import { FirebaseContentAudit } from './FirebaseContentAudit';
 
 export const DashboardView: React.FC = () => {
   const { products, categories, leads, leadMagnets, setActiveAdminTab, showToast } = useApp();
@@ -890,6 +891,8 @@ export const DashboardView: React.FC = () => {
           )}
         </div>
       </div>
+
+      <FirebaseContentAudit />
 
       {/* Quick Admin Actions */}
       <div className="rounded-xl border border-neutral-800 bg-gradient-to-r from-neutral-900 via-neutral-900 to-neutral-950 p-6">
