@@ -7,16 +7,9 @@ import {
   subscribeCategories,
   subscribeLeadMagnets,
   subscribeTestimonials,
-  saveTestimonialToFirestore,
-  deleteTestimonialFromFirestore,
   subscribeBlogPosts,
-  saveBlogPostToFirestore,
-  deleteBlogPostFromFirestore,
   subscribeSettings,
-  saveSettingToFirestore,
   subscribeVipPack,
-  saveVipPackToFirestore,
-  deleteVipPackFromFirestore,
 } from '../services/firestoreService';
 
 interface Toast {
@@ -514,7 +507,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       imageUrl: data.imageUrl || data.image_url || '',
       is_published: data.is_published !== false,
     };
-    const supabasePost = { ...created, read_time: created.readTime, image_url: created.imageUrl };
+    const { readTime, imageUrl, ...blogFields } = created;
+    const supabasePost = { ...blogFields, read_time: readTime, image_url: imageUrl };
     await api.saveAdminCatalogRecord('blog_posts', supabasePost, await requireAdminToken());
     setBlogPosts((prev) => [created, ...prev]);
     showToast('Article enregistré dans Supabase.');
@@ -525,7 +519,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const current = blogPosts.find((item) => item.id === id);
     if (!current) throw new Error('Article introuvable.');
     const updated = { ...current, ...updates };
-    const supabasePost = { ...updated, read_time: updated.readTime, image_url: updated.imageUrl };
+    const { readTime, imageUrl, ...blogFields } = updated;
+    const supabasePost = { ...blogFields, read_time: readTime, image_url: imageUrl };
     await api.updateAdminCatalogRecord('blog_posts', id, supabasePost, await requireAdminToken());
     setBlogPosts((prev) => prev.map((item) => item.id === id ? updated : item));
     showToast('Article mis à jour dans Supabase.');
