@@ -3,7 +3,7 @@ import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' 
 const FIREBASE_PROJECT_ID = 'gen-lang-client-0082810984';
 const FIRESTORE_DATABASE_ID = 'ai-studio-visionbooks-9cb3cfb7-c9bc-4a0d-8b7d-f55452ff70c4';
 const MASTER_ADMIN_EMAIL = 'barkissac80@gmail.com';
-const TABLES = new Set(['products', 'categories', 'lead_magnets']);
+const TABLES = new Set(['products', 'categories', 'lead_magnets', 'testimonials', 'blog_posts', 'site_settings', 'vip_packs']);
 
 async function verifyFirebaseAdmin(req: any): Promise<boolean> {
   const authorization = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
@@ -67,7 +67,7 @@ export default async function handler(req: any, res: any) {
     if (req.method === 'GET') {
       const readTable = async (table: string) => {
         const url = new URL(`/rest/v1/${table}`, config.baseUrl);
-        url.search = new URLSearchParams({ select: '*', order: 'created_at.desc' }).toString();
+        url.search = new URLSearchParams({ select: '*', order: table === 'site_settings' ? 'key.asc' : 'created_at.desc' }).toString();
         const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
         if (!response.ok) throw new Error(`Lecture Supabase impossible pour ${table} (${response.status}).`);
         return response.json();
