@@ -6,10 +6,6 @@ import {
   subscribeProducts,
   subscribeCategories,
   subscribeLeadMagnets,
-  subscribeTestimonials,
-  subscribeBlogPosts,
-  subscribeSettings,
-  subscribeVipPack,
 } from '../services/firestoreService';
 
 interface Toast {
